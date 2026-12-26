@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from shared_capacity import capacity_import_path, require_shared_module
+from shared_capacity import capacity_import_path, load_shared_capacity_module, require_shared_module
 
 with capacity_import_path() as shared:
     import cargo_capacity_guard_initialization as initialization
@@ -40,7 +41,7 @@ def _protected_report_identity(report_path: Path) -> dict[str, object]:
 
 
 def _write_performance_binding(root: Path, state_path: Path,
-                                protected_report: dict[str, object], *,
+                                protected_reports: list[dict[str, object]], *,
                                 directory: Path | None = None) -> str:
     temporary = _validate_tmp(root)
     binding_directory = directory or temporary / "html-performance-capacity"
@@ -52,8 +53,8 @@ def _write_performance_binding(root: Path, state_path: Path,
     binding_path = binding_directory / "binding.json"
     registry = {
         "schema": "krr-protected-refs-successor-v1",
-        "physicalRefCount": 1,
-        "refs": [protected_report],
+        "physicalRefCount": len(protected_reports),
+        "refs": protected_reports,
     }
     with registry_path.open("x", encoding="utf-8") as stream:
         json.dump(registry, stream, sort_keys=True, separators=(",", ":"))
@@ -100,8 +101,13 @@ def write_html_performance_binding(root_argument: str, report_argument: Path, *,
     state_path = root / capacity_state.REFERENCE_STATE_PATH
     if not _existing_state(state_path, root, root / "target"):
         raise RuntimeError("current-run capacity state is missing")
-    return _write_performance_binding(root, state_path, _protected_report_identity(report_argument),
-                                      directory=directory)
+    # 既存の証跡もビルド側と同じ順序で固定し、検証時に全参照を照合できるようにする。
+    capacity = load_shared_capacity_module("cargo_capacity_guard")
+    references = capacity.collect_protected_references(
+        [str(report_argument)], os.environ.get("CARGO_CAPACITY_PROTECTED_REFS"),
+    )
+    reports = [_protected_report_identity(Path(path)) for path in references]
+    return _write_performance_binding(root, state_path, reports, directory=directory)
 
 
 def main() -> int:
