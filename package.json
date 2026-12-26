@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "macos-proof": "python3 -B node_modules/katana-render-validation/scripts/macos_proof/collect_all.py --repo yukiyukiyukihiro/katana-render-html",
     "source-lines": "python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length.py --root . --mode changed",
     "source-lines-test": "python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length_test.py"
   },
@@ -10,7 +11,7 @@
     "@biomejs/biome": "^2.6.12",
     "@moonrepo/cli": "^2.6.10",
     "@swc/core": "^1.16.32",
-    "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#6195a2b53aeb5727c5c5c5fcb5091a584e4ab071",
+    "katana-render-validation": "github:yukiyukiyukihiro/katana-render-validation#7dd20ab416a14d44646bb2983862e491064454da",
     "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "zod": "^4.6.7"
