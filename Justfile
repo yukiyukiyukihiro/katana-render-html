@@ -91,6 +91,7 @@ html-validation-script-tests:
     bun test --path-ignore-patterns 'tmp/**' \
       ./scripts/html/writing-mode-evidence_test.ts ./scripts/html/fidelity-scheduling_test.ts \
       ./scripts/html/reference-capture_test.ts ./scripts/html/fidelity-suite_test.ts \
+      ./scripts/html/harness-modules_test.ts \
       ./scripts/html/scroll-coverage_test.ts ./scripts/html/performance-history_test.ts \
       ./scripts/html/toc-fidelity_test.ts ./scripts/html/interaction-suite_test.ts \
       ./scripts/html/visual-state-fidelity_test.ts ./scripts/html/dynamic-fidelity_test.ts \
