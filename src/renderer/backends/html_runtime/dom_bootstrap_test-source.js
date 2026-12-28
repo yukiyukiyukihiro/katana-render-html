@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { bootstrapSource } from "./bootstrap-source.js";
 
 /** @typedef {{getAttribute(name: string): string | null, loaded?: boolean}} LoadElement */
 /** @typedef {{getAttribute(name: string): string | null, dispatchEvent(event: {type: string}): unknown}} ImageFixture */
@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 /** @typedef {new (callback: () => void) => MutationObserverFixture} MutationObserverConstructor */
 /** @typedef {{x: number, y: number, width: number, height: number}} IntersectionRectFixture */
 /** @typedef {{owner: string, activeAxes?: [boolean, boolean] | undefined, x: number, y: number, width: number, height: number, corners: [number, number][], radiusX: number, radiusY: number, radii: [number, number][]}} ClipMetadataFixture */
-const source = readFileSync(new URL("./dom_bootstrap.js", import.meta.url), "utf8");
+const source = bootstrapSource();
 
 export const elementChildrenImplementation = source.match(
   /^const __krrElementChildren = \(element\) => \{[\s\S]*?^\};/m,

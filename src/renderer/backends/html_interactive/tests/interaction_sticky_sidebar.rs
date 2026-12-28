@@ -30,12 +30,9 @@ fn assert_fragment_keeps_sticky_sidebar(html: &str) -> TestResult {
 
 #[test]
 fn anonymized_fixture_keeps_sticky_sidebar_after_fragment_navigation() -> TestResult {
-    let html = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/html/anonymized-requirements.html"
-    ));
+    let html = crate::renderer::backends::html_interactive::tests::requirements::source()?;
     let session = large_sticky_session(
-        html,
+        &html,
         "https://example.test/docs/anonymized-requirements.html#s15",
     )?;
     let frame = session

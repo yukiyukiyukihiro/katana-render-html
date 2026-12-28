@@ -2,11 +2,13 @@
 
 この開発用ツールはHTMLの通常ビルドから独立している。実行時は同梱DOMソースのSHA-256とV8互換タグを照合し、互換タグが違う環境では既存のコンパイル経路を使う。
 
-生成対象は `src/renderer/backends/html_runtime/dom_bootstrap.js`。実行環境と同じV8の検証済みarm64アーカイブを使用し、`RUSTY_V8_ARCHIVE` と `RUSTY_V8_ARCHIVE_SHA256` にその実体とSHA-256を指定する。HTMLリポジトリのルートから以下を実行する。
+生成対象は `src/renderer/backends/html_runtime/bootstrap/sources.list` 順に組み立てたDOMソース。通常ビルドではCargoの出力ディレクトリ内で生成する。実行環境と同じV8の検証済みarm64アーカイブを使用し、`RUSTY_V8_ARCHIVE` と `RUSTY_V8_ARCHIVE_SHA256` にその実体とSHA-256を指定する。HTMLリポジトリのルートから以下を実行する。
 
 ```bash
+mkdir -p tmp
+bun src/renderer/backends/html_runtime/bootstrap-source.js > tmp/dom_bootstrap.js
 just --command cargo run --locked --release --manifest-path scripts/html/bootstrap-cache/Cargo.toml -- \
-  src/renderer/backends/html_runtime/dom_bootstrap.js dom_bootstrap.generated.cache
+  tmp/dom_bootstrap.js dom_bootstrap.generated.cache
 ```
 
 出力は既存ファイルを上書きしない。バイト列は4バイトのlittle-endian互換タグと、続く固定スクリプトのコードキャッシュ。生成結果は既存V8で受理されること、画像・操作・時間・保持メモリを確認してから差し替える。

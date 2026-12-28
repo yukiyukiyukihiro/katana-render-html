@@ -2,12 +2,9 @@ use super::*;
 
 #[test]
 fn responsive_anonymized_sidebar_keeps_its_declared_width() -> TestResult {
-    let html = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/html/anonymized-requirements.html"
-    ));
+    let html = crate::renderer::backends::html_interactive::tests::requirements::source()?;
     assert!(
-        start_with_viewport(html, 620, 900).is_ok_and(|mut session| {
+        start_with_viewport(&html, 620, 900).is_ok_and(|mut session| {
             element_box_for_id(&mut session, "sidebar").is_ok_and(|sidebar| {
                 session
                     .runtime

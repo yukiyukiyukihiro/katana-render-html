@@ -20,10 +20,7 @@ pub(super) fn diagnostic_context(nonce: String) -> TestResult<Context> {
 }
 
 fn fixture_path() -> TestResult<PathBuf> {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/html/anonymized-requirements.html")
-        .canonicalize()
-        .map_err(to_string)
+    super::super::requirements::path()
 }
 
 pub(super) fn capture_manifest(context: &Context, output: &Path, path: &Path) -> TestResult<Value> {

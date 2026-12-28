@@ -6,7 +6,7 @@ use crate::private_v8 as v8;
 pub(super) use super::evaluation::{evaluate, evaluate_value, perform_microtask_checkpoint};
 pub(super) use super::promise::evaluate_and_wait_for_promise;
 
-pub(super) const DOM_BOOTSTRAP: &str = include_str!("dom_bootstrap.js");
+pub(super) const DOM_BOOTSTRAP: &str = include_str!(concat!(env!("OUT_DIR"), "/dom_bootstrap.js"));
 #[path = "parser_body_onload.rs"]
 mod parser_body_onload;
 pub(super) use parser_body_onload::ParserBodyOnloadInstaller;

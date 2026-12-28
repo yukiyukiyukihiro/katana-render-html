@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { JsonValue } from "./dynamic-state";
 import { sha256File } from "./reference-capture";
+import { requirementsPath } from "./requirements-fixture";
 import {
   type AnonymousDocumentExpectations,
   assertAnonymousFidelityResults,
@@ -16,7 +17,7 @@ describe("stage score contract", () => {
   test("loader rejects a canonical manifest whose fixture is absent from the catalog", () => {
     const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "stage90-loader-"));
     const reportPath = path.join(temporary, "scroll.json");
-    const sourcePath = path.resolve("tests/fixtures/html/anonymized-requirements.html");
+    const sourcePath = requirementsPath();
     const report = {
       htmlPath: sourcePath,
       htmlSha256: sha256File(sourcePath),

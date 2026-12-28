@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import {
+  type SuiteOptions,
+  type SuiteScope,
+  type SuiteViewport,
+  VIEWPORTS,
+} from "./fidelity-model";
 import { type FidelityPhase, fidelityThresholdForPhase } from "./fidelity-phase";
-import { type SuiteOptions, type SuiteScope, type SuiteViewport, VIEWPORTS } from "./fidelity-model";
+import { fixtureDirectory, requirementsInput, requirementsPath } from "./requirements-fixture";
 
 export function parseSuiteOptions(argv: string[]): SuiteOptions {
   const values = suiteArgumentValues(argv);
@@ -104,19 +110,22 @@ function suiteArgumentValues(argv: string[]): Map<string, string> {
 }
 
 export function inputFiles(options: SuiteOptions): string[] {
-  if (options.input) return [options.input];
+  if (options.input)
+    return [path.resolve(options.input) === requirementsInput ? requirementsPath() : options.input];
   if (!fs.statSync(options.inputs).isDirectory())
     throw new Error(`HTML input directory is missing: ${options.inputs}`);
   return collectHtmlFiles(options.inputs).sort();
 }
 
 export function collectHtmlFiles(directory: string): string[] {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  const files = fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     if (entry.name.startsWith(".")) return [];
     const entryPath = path.join(directory, entry.name);
     if (entry.isDirectory()) return collectHtmlFiles(entryPath);
     return entry.isFile() && entry.name.endsWith(".html") ? [entryPath] : [];
   });
+  if (path.resolve(directory) === fixtureDirectory) files.push(requirementsPath());
+  return files;
 }
 
 export function suiteScope(options: SuiteOptions): {

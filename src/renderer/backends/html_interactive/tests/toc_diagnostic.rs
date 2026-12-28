@@ -28,12 +28,10 @@ fn writes_fixture_toc_diagnostic_when_requested() -> TestResult {
 }
 
 fn diagnostic_source() -> TestResult<(HtmlBrowserSource, u32, u32, f32)> {
-    let input = std::env::var_os("KRR_HTML_TOC_DIAGNOSTIC_INPUT")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("tests/fixtures/html/anonymized-requirements.html")
-        });
+    let input = match std::env::var_os("KRR_HTML_TOC_DIAGNOSTIC_INPUT") {
+        Some(path) => PathBuf::from(path),
+        None => super::requirements::path()?,
+    };
     let input = input.canonicalize().map_err(to_string)?;
     let html = fs::read_to_string(&input).map_err(to_string)?;
     let origin =

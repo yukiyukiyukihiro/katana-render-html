@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { requirementsPath, requirementsSource } from "./requirements-fixture";
 
 const diagramConsumerFixtures = [
   {
@@ -40,10 +41,11 @@ function assertDiagramConsumerSource(
     throw new Error("diagram SVG bytes changed");
 }
 
-const fixture = fs.readFileSync(
-  new URL("../../tests/fixtures/html/anonymized-requirements.html", import.meta.url),
-  "utf8",
-);
+const fixture = requirementsSource().toString("utf8");
+
+test("both renderers receive the pinned requirements bytes", () => {
+  expect(fs.readFileSync(requirementsPath())).toEqual(requirementsSource());
+});
 
 test("anonymized requirements retains its document layout and executable resources", () => {
   expect(fixture.match(/<\/?[a-zA-Z][^>]*>/g)?.length).toBe(1207);

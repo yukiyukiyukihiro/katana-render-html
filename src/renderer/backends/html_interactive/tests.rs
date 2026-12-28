@@ -11,6 +11,7 @@ mod intersection_observer;
 mod layout_diagnostic;
 mod nested_rotated_scroll_tests;
 mod rendering;
+mod requirements;
 mod scroll_policy;
 pub(super) mod support;
 mod toc_diagnostic;
