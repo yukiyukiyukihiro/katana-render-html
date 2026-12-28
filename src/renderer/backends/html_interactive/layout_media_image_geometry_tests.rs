@@ -7,13 +7,15 @@ use crate::renderer::backends::html_interactive::tests::support::{
 const WIDTH: u32 = 320;
 const HEIGHT: u32 = 240;
 const RED: [u8; 4] = [255, 0, 0, 255];
+const IMAGE_SIZE: u32 = 12;
+const CORNER_COUNT: usize = 4;
 
 fn document(style: &str) -> TestResult<String> {
     image_after("A", style)
 }
 
 fn image_after(prefix: &str, style: &str) -> TestResult<String> {
-    let png = solid_png(12, RED)?;
+    let png = solid_png(IMAGE_SIZE, RED)?;
     Ok(format!(
         r#"<style>html,body{{margin:0}}body{{font:16px/24px sans-serif}}</style>{prefix}<span id="run"><img id="photo" src="data:image/png;base64,{png}" style="{style}"></span>"#
     ))
@@ -37,8 +39,8 @@ fn natural_image_after_text_does_not_extend_the_scroll_range() -> TestResult {
 
 fn visible_image_fragments(
     owner: &crate::renderer::backends::html_interactive::types::ElementBox,
-) -> Vec<[(f32, f32); 4]> {
-    // 改行位置と余白の境界も幅ゼロの断片で記録される。
+) -> Vec<[(f32, f32); CORNER_COUNT]> {
+    /* WHY: 改行位置と余白の境界も幅ゼロの断片で記録される。 */
     owner
         .inline_fragments
         .iter()
@@ -70,24 +72,35 @@ fn image_fragment_uses_the_final_size_after_percentage_and_maximums() -> TestRes
             3.0,
         ),
     ] {
-        let mut session = start_with_viewport(&document(style)?, WIDTH, HEIGHT)?;
-        let image = element_box(&mut session, "photo")?;
-        assert_eq!((image.width, image.height), (width, height), "{style}");
-        let owner = element_box(&mut session, "run")?;
-        assert_eq!(owner.width, left + width + right, "{style}");
-        assert_eq!(owner.x + left, image.x, "{style}");
-        assert_eq!(
-            visible_image_fragments(&owner),
-            [image.transformed_corners],
-            "{style}"
-        );
+        assert_image_fragment(style, width, height, left, right)?;
     }
+    Ok(())
+}
+
+fn assert_image_fragment(
+    style: &str,
+    width: f32,
+    height: f32,
+    left: f32,
+    right: f32,
+) -> TestResult {
+    let mut session = start_with_viewport(&document(style)?, WIDTH, HEIGHT)?;
+    let image = element_box(&mut session, "photo")?;
+    assert_eq!((image.width, image.height), (width, height), "{style}");
+    let owner = element_box(&mut session, "run")?;
+    assert_eq!(owner.width, left + width + right, "{style}");
+    assert_eq!(owner.x + left, image.x, "{style}");
+    assert_eq!(
+        visible_image_fragments(&owner),
+        [image.transformed_corners],
+        "{style}"
+    );
     Ok(())
 }
 
 #[test]
 fn half_inset_keeps_half_the_natural_image_pixels() -> TestResult {
-    // 画素数の厳密比較は整数位置で行い、直前の文字のサブピクセル描画を含めない。
+    /* WHY: 画素数の厳密比較は整数位置で行い、直前の文字のサブピクセル描画を含めない。 */
     let html = image_after("", "margin-left:12px;clip-path:inset(0 50% 0 0)")?;
     let session = start_with_viewport(&html, WIDTH, HEIGHT)?;
     let frame = session.latest_frame().ok_or("frame missing")?;

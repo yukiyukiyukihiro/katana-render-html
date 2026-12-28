@@ -20,7 +20,7 @@ pub(super) fn paint_input_frame(
 ) {
     let legacy_focus_frame = focused && style.outline.is_none();
     if !legacy_focus_frame && should_paint_native_frame(uses_native_text_frame, attributes, style) {
-        // 外枠と輪郭が同じ画素境界を共有するよう、スクロール後に一度だけ丸める。
+        /* WHY: 外枠と輪郭が同じ画素境界を共有するよう、スクロール後に一度だけ丸める。 */
         let (x, y, width, height) = native_input_geometry(renderer, geometry);
         append_native_input_frame(renderer, x, y, width, height);
         renderer.paint_outline(

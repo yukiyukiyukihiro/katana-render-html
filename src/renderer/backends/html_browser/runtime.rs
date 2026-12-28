@@ -37,13 +37,13 @@ impl HtmlRuntime {
     }
 }
 
-// OSの優先言語は初回レイアウトで必ず参照する。初回の文書解析・JS初期化と重ねる。
+/* WHY: OSの優先言語は初回レイアウトで必ず参照する。初回の文書解析・JS初期化と重ねる。 */
 #[cfg(target_os = "macos")]
 fn open_with_initial_font<T>(open: impl FnOnce() -> T) -> T {
     use crate::markdown::svg_rasterize::SvgRasterizeOps;
 
     std::thread::scope(|scope| {
-        // スレッドを作れない場合もレイアウト自身が同じLazyLockを初期化する。
+        /* WHY: スレッドを作れない場合もレイアウト自身が同じLazyLockを初期化する。 */
         let _initialization = std::thread::Builder::new()
             .spawn_scoped(scope, || SvgRasterizeOps::initial_html_font_family(None));
         open()

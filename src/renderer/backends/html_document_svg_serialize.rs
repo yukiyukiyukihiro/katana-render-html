@@ -30,43 +30,71 @@ fn serialize_svg_node(
 ) {
     match &node.data {
         NodeData::Text { contents } => output.push_str(&super::escape_xml_text(&contents.borrow())),
-        NodeData::Element { name, attrs, .. } => {
-            let tag = name.local.to_string();
-            output.push('<');
-            output.push_str(&tag);
-            let pointer = Rc::as_ptr(node) as usize;
-            let overrides = variable_overrides
-                .get(&pointer)
-                .map(Vec::as_slice)
-                .unwrap_or(&[]);
-            serialize_svg_attributes(
-                &attrs.borrow(),
-                output,
-                root,
-                root_style,
-                overrides,
-                name.ns.as_str() == "http://www.w3.org/2000/svg",
-                baselines.and_then(|values| values.get(&pointer)).copied(),
-            );
-            output.push('>');
-            let label = (tag == "switch")
-                .then(|| super::flex_label::baselines(node))
-                .flatten();
-            for child in node.children.borrow().iter() {
-                serialize_svg_node(
-                    child,
-                    output,
-                    false,
-                    None,
-                    variable_overrides,
-                    label.as_ref().or(baselines),
-                );
-            }
-            output.push_str("</");
-            output.push_str(&tag);
-            output.push('>');
-        }
+        NodeData::Element { name, attrs, .. } => serialize_svg_element(
+            node,
+            (name, attrs),
+            output,
+            root,
+            root_style,
+            variable_overrides,
+            baselines,
+        ),
         _ => {}
+    }
+}
+
+fn serialize_svg_element(
+    node: &Handle,
+    (name, attrs): (&markup5ever::QualName, &std::cell::RefCell<Vec<Attribute>>),
+    output: &mut String,
+    root: bool,
+    root_style: Option<&str>,
+    variable_overrides: &HashMap<usize, Vec<String>>,
+    baselines: Option<&super::flex_label::Baselines>,
+) {
+    let tag = name.local.to_string();
+    output.push('<');
+    output.push_str(&tag);
+    let pointer = Rc::as_ptr(node) as usize;
+    let overrides = variable_overrides
+        .get(&pointer)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    serialize_svg_attributes(
+        &attrs.borrow(),
+        output,
+        root,
+        root_style,
+        overrides,
+        name.ns.as_str() == "http://www.w3.org/2000/svg",
+        baselines.and_then(|values| values.get(&pointer)).copied(),
+    );
+    output.push('>');
+    serialize_svg_children(node, &tag, output, variable_overrides, baselines);
+    output.push_str("</");
+    output.push_str(&tag);
+    output.push('>');
+}
+
+fn serialize_svg_children(
+    node: &Handle,
+    tag: &str,
+    output: &mut String,
+    variable_overrides: &HashMap<usize, Vec<String>>,
+    baselines: Option<&super::flex_label::Baselines>,
+) {
+    let label = (tag == "switch")
+        .then(|| super::flex_label::baselines(node))
+        .flatten();
+    for child in node.children.borrow().iter() {
+        serialize_svg_node(
+            child,
+            output,
+            false,
+            None,
+            variable_overrides,
+            label.as_ref().or(baselines),
+        );
     }
 }
 
@@ -88,7 +116,7 @@ fn serialize_svg_attributes(
             super::push_svg_attribute(output, "y", &y.to_string());
             continue;
         }
-        // SVG 2で廃止された条件をSVG 1.1の描画器に渡すと、switchの代替表示が選ばれる。
+        /* WHY: SVG 2で廃止された条件をSVG 1.1の描画器に渡すと、switchの代替表示が選ばれる。 */
         if svg_namespace
             && attribute.name.ns.is_empty()
             && attribute

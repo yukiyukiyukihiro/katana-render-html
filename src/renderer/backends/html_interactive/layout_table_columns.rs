@@ -41,15 +41,13 @@ impl TableColumnWidths {
         }
         let preferred = preferred_widths(&widths, &minimums);
         if preferred.iter().sum::<f32>() > available {
-            if all_widths_declared(&widths) {
-                if percentages_only
-                    && let Some(columns) = percentage::constrained(&widths, &minimums, available)
-                {
-                    return columns;
-                }
-                return distribute_percentage_guess(&widths, &minimums, available);
-            }
-            return enforce_minimum_widths(preferred, minimums, available);
+            return Self::constrain_columns(
+                widths,
+                minimums,
+                preferred,
+                available,
+                percentages_only,
+            );
         }
         if percentages_only
             && let Some(columns) = percentage::with_room(&widths, &minimums, available)
@@ -61,6 +59,23 @@ impl TableColumnWidths {
         }
         let specified = specified_width(&widths, &minimums, available);
         resolve_flexible_widths(widths, minimums, available, specified)
+    }
+    fn constrain_columns(
+        widths: Vec<Option<f32>>,
+        minimums: Vec<f32>,
+        preferred: Vec<f32>,
+        available: f32,
+        percentages_only: bool,
+    ) -> Vec<f32> {
+        if all_widths_declared(&widths) {
+            if percentages_only
+                && let Some(columns) = percentage::constrained(&widths, &minimums, available)
+            {
+                return columns;
+            }
+            return distribute_percentage_guess(&widths, &minimums, available);
+        }
+        enforce_minimum_widths(preferred, minimums, available)
     }
 
     pub(crate) fn resolve_grid(

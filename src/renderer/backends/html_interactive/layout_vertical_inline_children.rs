@@ -77,12 +77,32 @@ impl VerticalInlinePlan {
         children: &[HtmlDocumentNode],
         mut style: CssStyle,
     ) {
-        // ボックスの描画は子に任せ、兄弟と共有する列の進行位置だけを親で計画する。
+        /* WHY: ボックスの描画は子に任せ、兄弟と共有する列の進行位置だけを親で計画する。 */
+        let height = self.child_height(parent.definite_height, children, &mut style);
+        let (margin_left, width) = horizontal_box_geometry(0.0, parent.width, &style);
+        let item = self
+            .columns
+            .place(height + style.margin_top + style.margin_bottom, width);
+        self.columns.finish_column(width);
+        self.events.push(InlineEvent::ChildBox {
+            index,
+            item,
+            /* WHY: 親の自動幅を列の合計から求めた後も、子の割合幅を同じ基準で解決する。 */
+            containing_width: parent.width,
+            center_offset: margin_left + width / 2.0,
+        });
+    }
+    fn child_height(
+        &self,
+        definite_height: bool,
+        children: &[HtmlDocumentNode],
+        style: &mut CssStyle,
+    ) -> f32 {
         let limit =
             style.content_height(self.inline_limit - style.margin_top - style.margin_bottom);
         let height = style
             .children_height()
-            .or_else(|| parent.definite_height.then_some(limit));
+            .or_else(|| definite_height.then_some(limit));
         let bound = height
             .unwrap_or(limit)
             .min(limit)
@@ -92,26 +112,14 @@ impl VerticalInlinePlan {
         {
             explicit
         } else {
-            let plan = Self::new(children, &style, bound);
+            let plan = Self::new(children, style, bound);
             style.width.get_or_insert(CssLength::Px(plan.width()));
             height.unwrap_or_else(|| plan.height())
         };
-        let height = style
+        style
             .max_height
             .map_or(height, |max| height.min(max))
-            .max(style.min_height);
-        let (margin_left, width) = horizontal_box_geometry(0.0, parent.width, &style);
-        let item = self
-            .columns
-            .place(height + style.margin_top + style.margin_bottom, width);
-        self.columns.finish_column(width);
-        self.events.push(InlineEvent::ChildBox {
-            index,
-            item,
-            // 親の自動幅を列の合計から求めた後も、子の割合幅を同じ基準で解決する。
-            containing_width: parent.width,
-            center_offset: margin_left + width / 2.0,
-        });
+            .max(style.min_height)
     }
 
     fn start_block_column(&mut self, margin: f32) {

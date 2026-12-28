@@ -13,7 +13,7 @@ pub(super) fn painted_line(
     if measured <= available {
         return None;
     }
-    // 省略の指定は行を収容するブロックのものを使う。
+    /* WHY: 省略の指定は行を収容するブロックのものを使う。 */
     let block = inline.root_style()?;
     if !block.text_overflow_ellipsis
         || block.computed_overflow_axes().0 == CssOverflowAxis::Visible
@@ -34,7 +34,7 @@ fn shorten(text: &str, available: f32, measure: impl Fn(&str) -> f32) -> Option<
         .skip(1)
         .take_while(|end| *end < text.len())
         .collect();
-    // 先頭の書記素が収まらない場合も、その文字自体をクリップする。
+    /* WHY: 先頭の書記素が収まらない場合も、その文字自体をクリップする。 */
     let first = *ends.first()?;
     if measure(&text[..first]) >= available {
         return None;

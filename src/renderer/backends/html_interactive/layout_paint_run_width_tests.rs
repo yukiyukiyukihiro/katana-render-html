@@ -1,3 +1,5 @@
+const RUN_COUNT: usize = 3;
+
 use super::CssStyle;
 use crate::markdown::svg_rasterize::HtmlPaintFontRun;
 
@@ -10,31 +12,30 @@ fn adjusted_width_is_split_at_measured_font_run_origins() -> Result<(), String> 
     let runs = test_runs();
     let expected_x = expected_origins(&style, &runs);
     let (_, content) = super::multi_run_markup(&style, runs, ORIGIN_X, Some(ADJUSTED_WIDTH));
+    assert_adjusted_runs(&content, &expected_x)?;
+    Ok(())
+}
+
+fn assert_adjusted_runs(content: &str, expected_x: &[f32]) -> Result<(), String> {
     let svg = format!("<svg><text>{content}</text></svg>");
     let document = roxmltree::Document::parse(&svg).map_err(|error| error.to_string())?;
     let tspans = document
         .descendants()
         .filter(|node| node.has_tag_name("tspan"))
         .collect::<Vec<_>>();
-    assert_eq!(tspans.len(), 3);
+    assert_eq!(tspans.len(), RUN_COUNT);
     for (index, tspan) in tspans.iter().enumerate() {
         let x = attribute_f32(tspan, "x")?;
         assert!(
             (x - expected_x[index]).abs() < 0.001,
-            "{x} != {:?}",
-            expected_x
+            "{x} != {expected_x:?}"
         );
         let length = attribute_f32(tspan, "textLength")?;
-        let end = if index + 1 < expected_x.len() {
-            expected_x[index + 1]
-        } else {
-            ORIGIN_X + ADJUSTED_WIDTH
-        };
-        assert!(length > 0.0);
-        assert!(
-            (length - (end - x)).abs() < 0.001,
-            "{length} != {end} - {x}"
-        );
+        let end = expected_x
+            .get(index + 1)
+            .copied()
+            .unwrap_or(ORIGIN_X + ADJUSTED_WIDTH);
+        assert!(length > 0.0 && (length - (end - x)).abs() < 0.001);
         assert_eq!(tspan.attribute("lengthAdjust"), Some("spacingAndGlyphs"));
     }
     Ok(())
@@ -72,9 +73,9 @@ fn test_runs() -> Vec<HtmlPaintFontRun> {
     ]
 }
 
-fn expected_origins(style: &CssStyle, runs: &[HtmlPaintFontRun]) -> [f32; 3] {
+fn expected_origins(style: &CssStyle, runs: &[HtmlPaintFontRun]) -> [f32; RUN_COUNT] {
     let mut prefix = String::new();
-    let mut origins = [0.0; 3];
+    let mut origins = [0.0; RUN_COUNT];
     for (index, run) in runs.iter().enumerate() {
         origins[index] = ORIGIN_X
             + if prefix.is_empty() {

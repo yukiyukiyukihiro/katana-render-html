@@ -91,7 +91,7 @@ impl CssStyle {
         text_height: f32,
         atomic_base: f32,
     ) -> Option<f32> {
-        // 通常の文字列では親の前の行高を下限にせず、実際の書体で行を組む。
+        /* WHY: 通常の文字列では親の前の行高を下限にせず、実際の書体で行を組む。 */
         children
             .iter()
             .filter_map(|child| {

@@ -73,19 +73,25 @@ fn repeated_finish_does_not_consume_restored_state() {
 
 #[test]
 fn dropped_scope_cleans_up_after_unwind() {
-    let _ = std::panic::catch_unwind(|| {
-        let _scope = TextMeasurementDiagnosticScope::enter(true);
-        super::record_lookup(false, None);
-        std::panic::resume_unwind(Box::new("diagnostic unwind"));
-    });
+    assert!(
+        std::panic::catch_unwind(|| {
+            let _scope = TextMeasurementDiagnosticScope::enter(true);
+            super::record_lookup(false, None);
+            std::panic::resume_unwind(Box::new("diagnostic unwind"));
+        })
+        .is_err()
+    );
     assert!(super::start_measurement().is_none());
     let mut outer = TextMeasurementDiagnosticScope::enter(true);
     super::record_lookup(true, None);
-    let _ = std::panic::catch_unwind(|| {
-        let _inner = TextMeasurementDiagnosticScope::enter(true);
-        super::record_lookup(false, None);
-        std::panic::resume_unwind(Box::new("nested diagnostic unwind"));
-    });
+    assert!(
+        std::panic::catch_unwind(|| {
+            let _inner = TextMeasurementDiagnosticScope::enter(true);
+            super::record_lookup(false, None);
+            std::panic::resume_unwind(Box::new("nested diagnostic unwind"));
+        })
+        .is_err()
+    );
     super::record_lookup(true, None);
     let restored = outer.finish();
     assert_eq!(restored.lookups, 2);

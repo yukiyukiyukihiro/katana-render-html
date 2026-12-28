@@ -26,22 +26,22 @@ pub(super) fn start_long_sticky(display: &str, sticky_rule: &str) -> HtmlInterac
 }
 
 fn start_session(html: String, origin: &str) -> HtmlInteractiveSession {
-    let source = crate::test_verdict::must(
+    let source = crate::TestVerdict::must(
         HtmlBrowserSource::new(html, origin),
         "valid sticky fixture source",
     );
-    let viewport = crate::test_verdict::must(
+    let viewport = crate::TestVerdict::must(
         HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0),
         "valid sticky fixture viewport",
     );
-    crate::test_verdict::must(
+    crate::TestVerdict::must(
         HtmlInteractiveSession::start(source, viewport),
         "sticky fixture starts",
     )
 }
 
 pub(super) fn scroll_to(session: &mut HtmlInteractiveSession, delta_y: f32) {
-    crate::test_verdict::must(
+    crate::TestVerdict::must(
         session.dispatch_input(HtmlBrowserInput::Scroll {
             delta_x: 0.0,
             delta_y,
@@ -66,7 +66,7 @@ pub(super) fn click(session: &mut HtmlInteractiveSession, id: &str) -> Result<()
             button: LEFT_MOUSE_BUTTON,
         },
     ] {
-        crate::test_verdict::must(
+        crate::TestVerdict::must(
             session.dispatch_input(input),
             "sticky fixture pointer input succeeds",
         );

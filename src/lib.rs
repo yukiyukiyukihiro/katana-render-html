@@ -18,7 +18,7 @@ pub mod resource_bytes;
 #[cfg(test)]
 mod system;
 #[cfg(test)]
-use katana_render_support::test_support::test_verdict;
+use katana_render_support::test_support::test_verdict::TestVerdict;
 #[cfg(all(test, target_os = "macos"))]
 #[path = "renderer/backends/html_browser/font_frame_css_equivalence_tests.rs"]
 mod font_frame_css_equivalence_tests;

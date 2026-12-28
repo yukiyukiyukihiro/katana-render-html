@@ -1,6 +1,7 @@
 use super::super::constants::{FONT_WEIGHT_BOLD, FONT_WEIGHT_NORMAL, LINE_HEIGHT_FACTOR};
 use super::CssLength;
 use super::tag_defaults::RELATIVE_FONT_SIZE_SCALE;
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 #[path = "style_grid_value.rs"]
 mod grid;
@@ -75,10 +76,7 @@ pub(super) fn css_font_size(
         return Some(size);
     }
     if let Some(value) = value.trim().strip_suffix('%') {
-        return value
-            .trim()
-            .parse::<f64>()
-            .ok()
+        return parse_layout_value::<f64>(value.trim())
             .filter(|value| value.is_finite() && *value >= 0.0)
             .map(|value| (f64::from(inherited) * value / 100.0) as f32)
             .filter(|value| value.is_finite());
@@ -130,11 +128,7 @@ pub(super) fn css_line_height(
 }
 
 pub(super) fn css_number(value: &str) -> Option<f32> {
-    value
-        .trim()
-        .parse::<f32>()
-        .ok()
-        .filter(|value| value.is_finite() && *value >= 0.0)
+    parse_layout_value::<f32>(value.trim()).filter(|value| value.is_finite() && *value >= 0.0)
 }
 
 pub(super) fn css_font_weight(value: &str, inherited: u16) -> Option<u16> {
@@ -155,10 +149,9 @@ pub(super) fn css_font_weight(value: &str, inherited: u16) -> Option<u16> {
         } else {
             FONT_WEIGHT_BOLD
         }),
-        value => value
-            .parse::<u16>()
-            .ok()
-            .filter(|weight| (1..=FONT_WEIGHT_MAX).contains(weight)),
+        value => {
+            parse_layout_value::<u16>(value).filter(|weight| (1..=FONT_WEIGHT_MAX).contains(weight))
+        }
     }
 }
 

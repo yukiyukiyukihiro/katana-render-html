@@ -12,8 +12,12 @@ pub(super) fn evaluate_and_wait_for_promise(
     code: &str,
 ) -> Result<(), HtmlRuntimeError> {
     let value = evaluate_value(scope, name, code)?;
-    let Ok(promise) = v8::Local::<v8::Promise>::try_from(value) else {
-        return Ok(());
+    let promise = match v8::Local::<v8::Promise>::try_from(value) {
+        Ok(promise) => promise,
+        Err(error) => {
+            tracing::debug!(?error, "evaluated value is not a promise");
+            return Ok(());
+        }
     };
     for _ in 0..MAX_PROMISE_CHECKPOINTS {
         if promise.state() != v8::PromiseState::Pending {

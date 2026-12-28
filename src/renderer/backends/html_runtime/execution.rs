@@ -23,7 +23,7 @@ pub(super) struct ExecutionBudget {
 pub(super) fn initialization_watchdog(
     isolate: &mut crate::private_v8::OwnedIsolate,
 ) -> impl Drop + use<> {
-    // セッションを開いたままでも初期化終了時に監視を回収する。
+    /* WHY: セッションを開いたままでも初期化終了時に監視を回収する。 */
     let batch = Rc::new(Batch::default());
     isolate.set_slot(Rc::downgrade(&batch));
     batch

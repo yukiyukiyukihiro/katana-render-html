@@ -6,8 +6,13 @@ pub(in super::super) fn clip_contains_point(clip: &OverflowClip, x: f32, y: f32)
     if !x.is_finite() || !y.is_finite() {
         return false;
     }
-    let Ok(Some((position, size))) = clip_point_position(clip, (f64::from(x), f64::from(y))) else {
-        return false;
+    let (position, size) = match clip_point_position(clip, (f64::from(x), f64::from(y))) {
+        Ok(Some(bounds)) => bounds,
+        Ok(None) => return false,
+        Err(error) => {
+            tracing::debug!(%error, "invalid clip projection");
+            return false;
+        }
     };
     clip.active_axes != (true, true) || rounded_point_is_inside(clip, position, size)
 }

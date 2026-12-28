@@ -1,3 +1,10 @@
+const GIF_PREFIX_BASE64: usize = 16;
+const GIF_WIDTH_OFFSET: usize = 6;
+const GIF_HEIGHT_OFFSET: usize = 8;
+const GIF_SIZE_END: usize = 10;
+const INITIAL_HEADER_LIMIT: usize = 4096;
+const HEADER_GROWTH: usize = 4;
+
 use super::super::style::CssStyle;
 use super::{DEFAULT_IMAGE_MAX_HEIGHT, MIN_LAYOUT_WIDTH, attribute, png};
 use base64::Engine as _;
@@ -21,15 +28,25 @@ fn gif_dimensions(source: &str) -> Option<(f32, f32)> {
     if !metadata.eq_ignore_ascii_case("data:image/gif;base64") {
         return None;
     }
-    // 論理スクリーンの寸法は先頭10バイトにある。画素やフレームは展開しない。
+    /* WHY: 論理スクリーンの寸法は先頭10バイトにある。画素やフレームは展開しない。 */
     let header = base64::engine::general_purpose::STANDARD
-        .decode(encoded.get(..16)?)
+        .decode(encoded.get(..GIF_PREFIX_BASE64)?)
         .ok()?;
     if !matches!(header.get(..6)?, b"GIF87a" | b"GIF89a") {
         return None;
     }
-    let width = u16::from_le_bytes(header.get(6..8)?.try_into().ok()?);
-    let height = u16::from_le_bytes(header.get(8..10)?.try_into().ok()?);
+    let width = u16::from_le_bytes(
+        header
+            .get(GIF_WIDTH_OFFSET..GIF_HEIGHT_OFFSET)?
+            .try_into()
+            .ok()?,
+    );
+    let height = u16::from_le_bytes(
+        header
+            .get(GIF_HEIGHT_OFFSET..GIF_SIZE_END)?
+            .try_into()
+            .ok()?,
+    );
     (width > 0 && height > 0).then_some((f32::from(width), f32::from(height)))
 }
 
@@ -69,20 +86,23 @@ fn encoded_dimensions(source: &str) -> Option<(f32, f32)> {
     } else {
         return None;
     };
-    // JPEG は寸法取得だけでも入力を終端まで読む。通常はヘッダーだけを渡し、大きな付加情報がある場合に限り読み足す。
-    let mut end = encoded.len().min(4096);
+    /* WHY: JPEG は寸法取得だけでも入力を終端まで読む。通常はヘッダーだけを渡し、大きな付加情報がある場合に限り読み足す。 */
+    let mut end = encoded.len().min(INITIAL_HEADER_LIMIT);
     loop {
         let header = base64::engine::general_purpose::STANDARD
             .decode(&encoded.as_bytes()[..end])
             .ok()?;
         let reader = image::ImageReader::with_format(std::io::Cursor::new(header), format);
-        if let Ok((width, height)) = reader.into_dimensions() {
-            return (width > 0 && height > 0).then_some((width as f32, height as f32));
+        match reader.into_dimensions() {
+            Ok((width, height)) => {
+                return (width > 0 && height > 0).then_some((width as f32, height as f32));
+            }
+            Err(error) if end == encoded.len() => {
+                tracing::trace!(%error, "invalid image dimensions");
+                return None;
+            }
+            Err(_) => end = encoded.len().min(end.saturating_mul(HEADER_GROWTH)),
         }
-        if end == encoded.len() {
-            return None;
-        }
-        end = encoded.len().min(end.saturating_mul(4));
     }
 }
 
@@ -93,7 +113,7 @@ fn constrained_size(natural: (f32, f32), available_width: f32, style: &CssStyle)
         .max_width
         .map(|maximum| maximum.resolve(available_width))
         .unwrap_or(f32::INFINITY);
-    // 自動寸法側の上限で、反対軸の指定寸法まで縮めない。
+    /* WHY: 自動寸法側の上限で、反対軸の指定寸法まで縮めない。 */
     let (width, height) = match (width, style.height) {
         (Some(w), Some(h)) => (w.min(maximum_width), h.min(maximum_height)),
         (Some(w), None) => {

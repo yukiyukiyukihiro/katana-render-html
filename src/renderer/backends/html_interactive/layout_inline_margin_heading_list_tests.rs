@@ -1,0 +1,127 @@
+use super::*;
+
+#[test]
+fn sibling_collapse_includes_a_containers_leading_descendant() -> Result<(), String> {
+    let child = HtmlDocumentNode::Element {
+        node_id: DESCENDANT_ID,
+        tag: "div".to_string(),
+        attributes: vec![("style".to_string(), "margin:8px 0".to_string())],
+        children: vec![HtmlDocumentNode::Text("tab".to_string())],
+    };
+    let container = HtmlDocumentNode::Element {
+        node_id: 43,
+        tag: "div".to_string(),
+        attributes: Vec::new(),
+        children: vec![child],
+    };
+    let margins =
+        super::super::block_margins(&container, &CssStyle::browser_default(), CONTENT_WIDTH)
+            .ok_or("container block margins missing")?;
+    assert_eq!(margins.top, 8.0);
+    assert_eq!(collapsed_margin_overlap(8.0, margins.top), 8.0);
+    assert_collapsed_descendant_gap(container)
+}
+
+fn assert_collapsed_descendant_gap(container: HtmlDocumentNode) -> Result<(), String> {
+    let mut renderer = heading_list_renderer()?;
+    let previous = HtmlDocumentNode::Element {
+        node_id: PREVIOUS_BLOCK_ID,
+        tag: "div".to_string(),
+        attributes: vec![("style".to_string(), "margin-bottom:8px".to_string())],
+        children: vec![HtmlDocumentNode::Text("form".to_string())],
+    };
+    renderer.render_nodes(
+        &[previous, container],
+        0.0,
+        0.0,
+        CONTENT_WIDTH,
+        &CssStyle::browser_default(),
+        super::super::super::super::super::types::DetailsContext::NONE,
+    );
+    let previous = find_box(&renderer, PREVIOUS_BLOCK_ID, "previous")?;
+    let child = find_box(&renderer, DESCENDANT_ID, "leading child")?;
+    assert!((child.y - previous.y - previous.height - 8.0).abs() < 0.01);
+    Ok(())
+}
+
+#[test]
+fn rendered_block_siblings_match_chrome_heading_list_gap() -> Result<(), String> {
+    let (heading, list) = render_heading_list_boxes()?;
+    let gap = list.y - (heading.y + heading.height);
+    assert!((gap - 16.0).abs() < 0.01, "heading/list gap was {gap}");
+    Ok(())
+}
+
+fn render_heading_list_boxes() -> Result<
+    (
+        super::super::super::super::super::types::ElementBox,
+        super::super::super::super::super::types::ElementBox,
+    ),
+    String,
+> {
+    use super::super::super::super::super::types::DetailsContext;
+    let mut renderer = heading_list_renderer()?;
+    renderer.render_nodes(
+        &heading_list_nodes(),
+        0.0,
+        0.0,
+        CONTENT_WIDTH,
+        &CssStyle::browser_default(),
+        DetailsContext::NONE,
+    );
+    let heading = find_box(&renderer, HEADING_ID, "heading")?;
+    let list = find_box(&renderer, LIST_ID, "list")?;
+    Ok((heading, list))
+}
+
+fn heading_list_renderer()
+-> Result<super::super::super::super::super::layout::HtmlLayoutRenderer, String> {
+    use super::super::super::super::super::super::html_browser::HtmlBrowserViewport;
+    use super::super::super::super::super::layout::HtmlLayoutRenderer;
+    use std::collections::HashMap;
+
+    HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0)
+        .map_err(|error| format!("{error:?}"))
+        .map(|viewport| HtmlLayoutRenderer::new(viewport, 0.0, &HashMap::new(), None))
+}
+
+fn find_box(
+    renderer: &super::super::super::super::super::layout::HtmlLayoutRenderer,
+    node_id: u64,
+    label: &str,
+) -> Result<super::super::super::super::super::types::ElementBox, String> {
+    renderer
+        .element_boxes
+        .iter()
+        .find(|element| element.node_id == node_id)
+        .cloned()
+        .ok_or_else(|| format!("{label} box missing"))
+}
+
+fn heading_list_nodes() -> Vec<HtmlDocumentNode> {
+    vec![
+        HtmlDocumentNode::Element {
+            node_id: HEADING_ID,
+            tag: "h2".to_string(),
+            attributes: vec![(
+                "style".to_string(),
+                "margin-top:0;margin-bottom:14px".to_string(),
+            )],
+            children: vec![HtmlDocumentNode::Text("4. 利用手順".to_string())],
+        },
+        HtmlDocumentNode::Element {
+            node_id: LIST_ID,
+            tag: "ol".to_string(),
+            attributes: vec![(
+                "style".to_string(),
+                "margin-top:16px;margin-bottom:0".to_string(),
+            )],
+            children: vec![HtmlDocumentNode::Element {
+                node_id: 13,
+                tag: "li".to_string(),
+                attributes: Vec::new(),
+                children: vec![HtmlDocumentNode::Text("項目".to_string())],
+            }],
+        },
+    ]
+}

@@ -80,9 +80,13 @@ fn catalog_capture_is_complete(
     target_visible: &serde_json::Value,
 ) -> bool {
     capture.capture.is_file()
-        && fs::read(&capture.capture)
-            .ok()
-            .is_some_and(|bytes| digest(&bytes) == capture.capture_sha256)
+        && match fs::read(&capture.capture) {
+            Ok(bytes) => digest(&bytes) == capture.capture_sha256,
+            Err(error) => {
+                tracing::debug!(%error, "failed to read diagnostic capture");
+                false
+            }
+        }
         && is_sha256(&capture.capture_sha256)
         && capture.binary_sha256 == request.binary_sha
         && is_sha256(&capture.binary_sha256)

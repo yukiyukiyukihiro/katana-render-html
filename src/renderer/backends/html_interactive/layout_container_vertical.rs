@@ -112,8 +112,8 @@ impl HtmlLayoutRenderer {
             children,
         );
         self.vertical_inline_limit = previous;
-        // 縦書きの子ブロックの自動高さは親のインライン方向を満たす。
-        // 文字の送りだけでクリップすると、最終字の下端を欠くことがある。
+        /* WHY: 縦書きの子ブロックの自動高さは親のインライン方向を満たす。 */
+        /* WHY: 文字の送りだけでクリップすると、最終字の下端を欠くことがある。 */
         let inline_size = if self.vertical_inline_limit.is_some()
             && !style.inline_block
             && style.height.is_none()

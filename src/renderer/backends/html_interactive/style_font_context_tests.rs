@@ -8,7 +8,7 @@ fn control_metrics_use_the_localized_list_only_for_non_ascii_with_plain_arial() 
     assert!(style.control_metric_fallback("Arial, sans-serif").is_none());
     let fallback = style.control_metric_fallback("Arial");
     assert_eq!(fallback, style.control_arial_family());
-    // 計測側の分岐は、端末のフォントの有無に左右されない候補列でも検証する。
+    /* WHY: 計測側の分岐は、端末のフォントの有無に左右されない候補列でも検証する。 */
     style.font_context.control_fallback = Some("Arial, sans-serif".into());
     assert_eq!(style.line_metric_style("Go").family, "Arial");
     assert_eq!(style.line_metric_style("実行").family, "Arial, sans-serif");
@@ -128,14 +128,7 @@ fn default_generic_and_named_fonts_survive_language_changes() {
     );
     let element = |css: &str| CssStyle::from_element("p", &[("style".into(), css.into())], &ja);
     let bold = element("font-weight: bold");
-    assert_eq!(
-        super::SvgRasterizeOps::resolve_html_font_family(None, Some("ja-JP")).as_deref(),
-        Some("Hiragino Kaku Gothic ProN, sans-serif")
-    );
-    assert_eq!(
-        Some(bold.used_font_family()),
-        super::SvgRasterizeOps::initial_html_font_family(Some("ja-JP")).as_deref()
-    );
+    assert_default_japanese_family(&bold);
     let explicit = element("font-family: Hiragino Kaku Gothic ProN;font-weight:bold");
     assert_eq!(explicit.used_font_family(), "Hiragino Kaku Gothic ProN");
     let list = "Hiragino Kaku Gothic ProN, sans-serif";
@@ -145,13 +138,7 @@ fn default_generic_and_named_fonts_survive_language_changes() {
         super::SvgRasterizeOps::resolve_html_font_family(Some(list), Some("ja-JP")).as_deref()
     );
     assert_ne!(bold.used_font_family(), explicit.used_font_family());
-    for text in ["Start", "保存abc"] {
-        let metrics = explicit
-            .line_metrics(text)
-            .expect("explicit Japanese text metrics");
-        assert_eq!(mixed.line_metrics(text), Some(metrics));
-        assert_eq!(bold.line_metrics(text), Some(metrics));
-    }
+    assert_mixed_metrics(&bold, &explicit, &mixed);
     for serif in [element("font-family: serif"), element("font: 16px serif")] {
         assert_eq!(serif.used_font_family(), "Hiragino Mincho ProN, serif");
         let english = CssStyle::from_element("em", &[("lang".into(), "en".into())], &serif);
@@ -162,6 +149,27 @@ fn default_generic_and_named_fonts_survive_language_changes() {
     let code = CssStyle::from_element("code", &[], &ja);
     assert_eq!(code.used_font_family(), "Osaka-Mono, monospace");
     assert_eq!(element("font-family: Times").used_font_family(), "Times");
+}
+#[cfg(target_os = "macos")]
+fn assert_default_japanese_family(bold: &CssStyle) {
+    assert_eq!(
+        super::SvgRasterizeOps::resolve_html_font_family(None, Some("ja-JP")).as_deref(),
+        Some("Hiragino Kaku Gothic ProN, sans-serif")
+    );
+    assert_eq!(
+        Some(bold.used_font_family()),
+        super::SvgRasterizeOps::initial_html_font_family(Some("ja-JP")).as_deref()
+    );
+}
+#[cfg(target_os = "macos")]
+fn assert_mixed_metrics(bold: &CssStyle, explicit: &CssStyle, mixed: &CssStyle) {
+    for text in ["Start", "保存abc"] {
+        let metrics = explicit
+            .line_metrics(text)
+            .expect("explicit Japanese text metrics");
+        assert_eq!(mixed.line_metrics(text), Some(metrics));
+        assert_eq!(bold.line_metrics(text), Some(metrics));
+    }
 }
 
 #[test]

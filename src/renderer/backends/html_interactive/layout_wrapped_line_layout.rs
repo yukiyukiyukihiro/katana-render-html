@@ -9,7 +9,7 @@ pub(in super::super) struct WrappedLineLayout<'a> {
 
 impl<'a> WrappedLineLayout<'a> {
     pub(in super::super) fn new(lines: &'a [WrappedTextLine], style: &'a CssStyle) -> Self {
-        // 単一行と明示行高は既存の行ボックスを使い、折り返し時だけ各行の書体を調べる。
+        /* WHY: 単一行と明示行高は既存の行ボックスを使い、折り返し時だけ各行の書体を調べる。 */
         let mut height = lines.len() as f32 * style.line_height;
         let mut baselines = Vec::new();
         if lines.len() > 1 && style.normal_line_height && style.text_baseline_offset.is_none() {

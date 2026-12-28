@@ -1,3 +1,4 @@
+use crate::renderer::backends::html_interactive::parse_layout_value;
 use crate::renderer::backends::html_interactive::style::CssStyle;
 use crate::renderer::backends::html_interactive::style::value::{css_font_size, css_font_weight};
 
@@ -60,9 +61,7 @@ impl FontShorthandParser {
 }
 
 fn is_font_size_candidate(size: &str, style: &CssStyle) -> bool {
-    if size
-        .parse::<u16>()
-        .ok()
+    if parse_layout_value::<u16>(size)
         .is_some_and(|weight| (MIN_FONT_WEIGHT..=MAX_FONT_WEIGHT).contains(&weight))
     {
         return false;

@@ -170,13 +170,22 @@ fn failed_refresh_keeps_the_published_frame_and_metrics() -> Result<(), Box<dyn 
             .is_err()
     );
     assert!(session.refresh_frame().is_err());
+    assert_failed_refresh_state(&mut session, &before, &metrics, pointer);
+    Ok(())
+}
+
+fn assert_failed_refresh_state(
+    session: &mut super::HtmlBrowserSession,
+    before: &super::HtmlBrowserFrame,
+    metrics: &super::HtmlBrowserScrollMetrics,
+    pointer: *const u8,
+) {
     assert_eq!(session.state(), super::HtmlBrowserSessionState::Active);
-    assert_eq!(session.latest_frame(), Some(&before));
-    assert_eq!(session.latest_scroll_metrics(), Some(&metrics));
+    assert_eq!(session.latest_frame(), Some(before));
+    assert_eq!(session.latest_scroll_metrics(), Some(metrics));
     assert_eq!(
         session.latest_frame().map(|frame| frame.pixels.as_ptr()),
         Some(pointer)
     );
     assert!(session.take_frame_update().is_none());
-    Ok(())
 }

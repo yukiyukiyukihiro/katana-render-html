@@ -1,5 +1,6 @@
 use super::value::{expand_box_values, split_top_level_whitespace};
 use super::{BOX_EDGE_COUNT, CssLength, CssStyle, CssTaffyLengthAuto};
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 impl CssStyle {
     pub(super) fn bridge_box_sides(
@@ -27,7 +28,7 @@ impl CssStyle {
 
     pub(super) fn bridge_box_length(&self, value: &str, signed: bool) -> Option<CssLength> {
         if let Some(percent) = value.trim().strip_suffix('%') {
-            let percent = percent.trim().parse::<f32>().ok()? / 100.0;
+            let percent = parse_layout_value::<f32>(percent.trim())? / 100.0;
             return (percent.is_finite() && (signed || percent >= 0.0))
                 .then_some(CssLength::Percent(percent));
         }

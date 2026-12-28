@@ -1,3 +1,8 @@
+#[cfg(test)]
+use crate::renderer::backends::html_interactive::parse_layout_value;
+const MARKER_EM: f32 = 0.66;
+const GAP_EM: f32 = 0.4;
+
 use super::super::html_document::HtmlDocumentNode;
 use super::document::node_text;
 use super::layout::HtmlLayoutRenderer;
@@ -5,11 +10,11 @@ use super::svg::escape_xml;
 use super::types::ControlLayout;
 
 const SUMMARY_MARKER_SIZE: f32 = 8.0;
-// 開閉マーカーの幅と後続の余白を別々にレイアウト単位へ切り下げる。
+/* WHY: 開閉マーカーの幅と後続の余白を別々にレイアウト単位へ切り下げる。 */
 fn marker_advance(font_size: f32) -> f32 {
     const SUBPIXELS: f32 = 64.0;
     let units = |em: f32| (font_size * em * SUBPIXELS).floor() / SUBPIXELS;
-    units(0.66) + units(0.4)
+    units(MARKER_EM) + units(GAP_EM)
 }
 
 impl HtmlLayoutRenderer {
@@ -177,6 +182,9 @@ mod tests {
         let path = summary_marker_path(svg)?;
         let mut parts = path.split_whitespace();
         (parts.next()? == "M").then_some(())?;
-        Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+        Some((
+            parse_layout_value(parts.next()?)?,
+            parse_layout_value(parts.next()?)?,
+        ))
     }
 }

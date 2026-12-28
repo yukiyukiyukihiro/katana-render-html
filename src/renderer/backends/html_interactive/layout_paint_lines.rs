@@ -79,7 +79,10 @@ pub(super) fn justification_spacing(
         return None;
     }
     let spaces = text.matches(' ').count();
-    (spaces > 0).then(|| (available - measured) / spaces as f32)
+    if spaces == 0 {
+        return None;
+    }
+    Some((available - measured) / spaces as f32)
 }
 
 impl HtmlLayoutRenderer {
@@ -93,7 +96,7 @@ impl HtmlLayoutRenderer {
         word_spacing: Option<f32>,
     ) {
         let x = x - self.scroll_x;
-        // 行の寸法や入力座標を保ったまま、スクロール後の描画基準線を物理画素に揃える。
+        /* WHY: 行の寸法や入力座標を保ったまま、スクロール後の描画基準線を物理画素に揃える。 */
         let y = baseline_y - self.scroll_y;
         let scale = self.device_scale_factor;
         let y = if scale > 0.0 {

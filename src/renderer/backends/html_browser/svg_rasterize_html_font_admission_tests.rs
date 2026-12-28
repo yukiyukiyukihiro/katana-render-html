@@ -1,5 +1,5 @@
 use super::{HtmlBrowserSession, HtmlBrowserSource, HtmlBrowserViewport};
-use katana_svg_engine::markdown::svg_rasterize::with_known_arial_interaction;
+use katana_svg_engine::markdown::svg_rasterize::InteractionFixture;
 
 const INTERACTION_FIXTURE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -8,7 +8,7 @@ const INTERACTION_FIXTURE: &str = include_str!(concat!(
 
 #[test]
 fn interaction_fixture_initial_layout_uses_known_arial() -> Result<(), String> {
-    let mut session = with_known_arial_interaction(|| {
+    let mut session = InteractionFixture::with_known_arial_interaction(|| {
         let source = HtmlBrowserSource::new(
             INTERACTION_FIXTURE,
             "https://example.test/interaction-fidelity.html",

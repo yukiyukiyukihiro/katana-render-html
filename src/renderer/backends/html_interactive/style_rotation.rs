@@ -1,3 +1,4 @@
+use crate::renderer::backends::html_interactive::parse_layout_value;
 const DEFAULT_ROTATION_DEGREES_PER_TURN: f32 = 360.0;
 
 pub(super) fn css_rotation_degrees(value: &str) -> Option<f32> {
@@ -7,12 +8,12 @@ pub(super) fn css_rotation_degrees(value: &str) -> Option<f32> {
         .trim()
         .to_ascii_lowercase();
     let rotation = if let Some(degrees) = value.strip_suffix("deg") {
-        degrees.trim().parse::<f32>().ok()?
+        parse_layout_value::<f32>(degrees.trim())?
     } else if let Some(turns) = value.strip_suffix("turn") {
-        turns.trim().parse::<f32>().ok()? * DEFAULT_ROTATION_DEGREES_PER_TURN
+        parse_layout_value::<f32>(turns.trim())? * DEFAULT_ROTATION_DEGREES_PER_TURN
     } else {
         let radians = value.strip_suffix("rad")?;
-        radians.trim().parse::<f32>().ok()?.to_degrees()
+        parse_layout_value::<f32>(radians.trim())?.to_degrees()
     };
     rotation.is_finite().then_some(rotation)
 }
@@ -42,9 +43,6 @@ fn css_zero_translate_component(value: &str, percentage_allowed: bool) -> bool {
                 .flatten()
         })
         .unwrap_or(&value);
-    value
-        .trim()
-        .parse::<f32>()
-        .ok()
+    parse_layout_value::<f32>(value.trim())
         .is_some_and(|component| component.is_finite() && component == 0.0)
 }

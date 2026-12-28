@@ -1,4 +1,5 @@
 use super::TableCell;
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 const MAX_COLSPAN: usize = 1000;
 
@@ -91,7 +92,7 @@ fn attribute_number(cell: &TableCell, name: &str) -> usize {
     cell.attributes
         .iter()
         .find(|(key, _)| key.eq_ignore_ascii_case(name))
-        .and_then(|(_, value)| value.trim().parse::<usize>().ok())
+        .and_then(|(_, value)| parse_layout_value::<usize>(value.trim()))
         .unwrap_or(1)
 }
 

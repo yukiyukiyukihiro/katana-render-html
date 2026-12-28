@@ -68,13 +68,7 @@ pub(super) fn viewport_styles(nodes: &[HtmlDocumentNode], inherited: &CssStyle) 
     let Some(root) = first_direct(nodes, "html", false, inherited)
         .filter(|root| root.style.display != Display::None)
     else {
-        return ViewportStyles {
-            overflow: HtmlViewportOverflowPolicy {
-                source_node_id: None,
-                axes: DEFAULT_VIEWPORT_OVERFLOW,
-            },
-            background: None,
-        };
+        return empty_viewport_styles();
     };
     let body = first_direct(root.children, "body", false, &root.style);
     let visible_body = body
@@ -91,21 +85,35 @@ pub(super) fn viewport_styles(nodes: &[HtmlDocumentNode], inherited: &CssStyle) 
     } else {
         &root
     };
-    // CSS Backgrounds 3 §2.11.2。背景の伝播はスクロール軸の伝播とは独立して判定する。
     ViewportStyles {
         overflow: HtmlViewportOverflowPolicy {
             source_node_id: Some(source.id),
             axes: viewport_used_axes(source.style.computed_overflow_axes()),
         },
-        background: root
-            .background()
-            .or_else(|| visible_body.and_then(RootElement::background))
-            .map(|(owner_node_id, fill)| CanvasBackground {
-                root_node_id: root.id,
-                owner_node_id,
-                fill,
-            }),
+        background: viewport_background(&root, visible_body),
     }
+}
+fn empty_viewport_styles() -> ViewportStyles {
+    ViewportStyles {
+        overflow: HtmlViewportOverflowPolicy {
+            source_node_id: None,
+            axes: DEFAULT_VIEWPORT_OVERFLOW,
+        },
+        background: None,
+    }
+}
+fn viewport_background(
+    root: &RootElement<'_>,
+    visible_body: Option<&RootElement<'_>>,
+) -> Option<CanvasBackground> {
+    /* WHY: CSS Backgrounds 3 §2.11.2。背景の伝播はスクロール軸の伝播とは独立して判定する。 */
+    root.background()
+        .or_else(|| visible_body.and_then(RootElement::background))
+        .map(|(owner_node_id, fill)| CanvasBackground {
+            root_node_id: root.id,
+            owner_node_id,
+            fill,
+        })
 }
 
 const DEFAULT_VIEWPORT_OVERFLOW: (HtmlBrowserOverflowPolicy, HtmlBrowserOverflowPolicy) = (

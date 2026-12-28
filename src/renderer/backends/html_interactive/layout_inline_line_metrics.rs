@@ -26,7 +26,7 @@ impl InlineLineMetrics {
         self.add_text("strut", style);
     }
 
-    // 折り返しのない行では親が解決した行高を保つ。改行・空白でも同じ基準を使う。
+    /* WHY: 折り返しのない行では親が解決した行高を保つ。改行・空白でも同じ基準を使う。 */
     pub(super) fn add_unwrapped_text(&mut self, text: &str, style: &CssStyle) {
         if !text
             .chars()
@@ -44,7 +44,7 @@ impl InlineLineMetrics {
         {
             return;
         }
-        // 日本語から欧文へ折り返した行に、前の行のフォールバック書体の高さを持ち越さない。
+        /* WHY: 日本語から欧文へ折り返した行に、前の行のフォールバック書体の高さを持ち越さない。 */
         if style.normal_line_height {
             if let Some((above, below)) = style.line_metrics(text) {
                 self.add_box(above, (above + below).round());

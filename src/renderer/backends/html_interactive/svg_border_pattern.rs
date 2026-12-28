@@ -1,3 +1,6 @@
+const THICK_BORDER_THRESHOLD: f32 = 3.0;
+const DASH_TO_WIDTH_RATIO: f32 = 3.0;
+
 use super::super::super::style::CssBorderStyle;
 
 #[path = "svg_border_perimeter.rs"]
@@ -30,15 +33,15 @@ impl StrokePath {
             Self::Edge(length) => length,
             Self::Rect { .. } => self.length(thickness).floor(),
         };
-        let (dash, gap) = if thickness >= 3.0 {
+        let (dash, gap) = if thickness >= THICK_BORDER_THRESHOLD {
             (2.0 * thickness, thickness)
         } else {
-            (3.0 * thickness, 2.0 * thickness)
+            (DASH_TO_WIDTH_RATIO * thickness, 2.0 * thickness)
         };
         if thickness <= 0.0 || length <= 2.0 * dash {
             return None;
         }
-        // 開いた辺は両端を線で終え、閉じた枠では最後にも隙間を残す。
+        /* WHY: 開いた辺は両端を線で終え、閉じた枠では最後にも隙間を残す。 */
         let open = matches!(self, Self::Edge(_));
         let minimum = 2.0 * dash + if open { gap } else { 2.0 * gap };
         if length <= minimum {

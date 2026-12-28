@@ -24,7 +24,7 @@ impl HtmlLayoutRenderer {
         let center_x = center_x - self.scroll_x;
         let top_y = top_y - self.scroll_y;
         let (x, y) = vertical_text_origin(text, center_x, top_y, width, style, sideways);
-        // 縦の列に入った横組みの子要素は、横組みの基準線を保持する。
+        /* WHY: 縦の列に入った横組みの子要素は、横組みの基準線を保持する。 */
         let origin = if sideways || style.text_flow.writing_mode == CssWritingMode::HorizontalTb {
             TextOrigin::Inline(x)
         } else {
@@ -54,14 +54,14 @@ fn vertical_text_origin(
         let baseline = top_y + text_baseline_offset(text, style);
         (center_x, baseline - style.line_height / 2.0)
     } else {
-        // 列の中心は配置済み。代替書体の上下寸法は縦位置だけに使う。
+        /* WHY: 列の中心は配置済み。代替書体の上下寸法は縦位置だけに使う。 */
         let baseline = upright_baseline(style.font_size, vertical_font_metrics(text, style));
         (center_x - width / 2.0, top_y + baseline)
     }
 }
 
 fn upright_baseline(size: f32, metrics: Option<(f32, f32)>) -> f32 {
-    // 正立文字は1emずつ送る。行高は列間隔なので、文字の縦位置には加えない。
+    /* WHY: 正立文字は1emずつ送る。行高は列間隔なので、文字の縦位置には加えない。 */
     metrics.map_or(size, |(ascent, descent)| (size + ascent - descent) / 2.0)
 }
 

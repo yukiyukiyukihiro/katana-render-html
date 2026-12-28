@@ -27,21 +27,48 @@ impl CssNthExpression {
             _ => {}
         }
         let Some((step, offset)) = normalized.split_once('n') else {
-            return normalized
-                .parse::<i32>()
-                .ok()
-                .map(|offset| Self { step: 0, offset });
+            return Self::parse_integer(&normalized);
         };
-        let step = match step {
-            "" | "+" => 1,
-            "-" => -1,
-            value => value.parse().ok()?,
-        };
-        let offset = if offset.is_empty() {
-            0
-        } else {
-            offset.parse().ok()?
-        };
-        Some(Self { step, offset })
+        Some(Self {
+            step: Self::parse_step(step)?,
+            offset: Self::parse_offset(offset)?,
+        })
+    }
+
+    fn parse_integer(source: &str) -> Option<Self> {
+        match source.parse::<i32>() {
+            Ok(offset) => Some(Self { step: 0, offset }),
+            Err(error) => {
+                tracing::debug!(?error, "invalid nth-child integer");
+                None
+            }
+        }
+    }
+
+    fn parse_step(source: &str) -> Option<i32> {
+        match source {
+            "" | "+" => Some(1),
+            "-" => Some(-1),
+            value => match value.parse() {
+                Ok(parsed) => Some(parsed),
+                Err(error) => {
+                    tracing::debug!(?error, "invalid nth-child step");
+                    None
+                }
+            },
+        }
+    }
+
+    fn parse_offset(source: &str) -> Option<i32> {
+        if source.is_empty() {
+            return Some(0);
+        }
+        match source.parse() {
+            Ok(parsed) => Some(parsed),
+            Err(error) => {
+                tracing::debug!(?error, "invalid nth-child offset");
+                None
+            }
+        }
     }
 }

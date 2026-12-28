@@ -73,18 +73,29 @@ pub(super) fn multi_run_markup(
     let mut prefix = String::new();
     let runs = bidi_runs::visual_font_runs(runs);
     let count = runs.len();
+    let content = render_run_content(style, runs, origin_x, adjusted_width, &mut prefix, count);
+    (author_family_markup(style), content)
+}
+
+fn render_run_content(
+    style: &CssStyle,
+    runs: Vec<HtmlPaintFontRun>,
+    origin_x: f32,
+    adjusted_width: Option<f32>,
+    prefix: &mut String,
+    count: usize,
+) -> String {
     let mut offset = 0.0;
-    let content = runs
-        .into_iter()
+    runs.into_iter()
         .enumerate()
         .map(|(index, run)| {
             let start = offset;
             let x = origin_x + start;
-            // usvg は x を持つ各 tspan を独立に組む。次の起点と行末までの実測幅を渡す。
+            /* WHY: usvg は x を持つ各 tspan を独立に組む。次の起点と行末までの実測幅を渡す。 */
             if index + 1 < count {
                 prefix.push_str(&run.text);
                 offset = super::super::super::text_metrics::text_width_at_inline_end(
-                    &prefix, style, false,
+                    prefix, style, false,
                 ) + style.letter_spacing;
             } else if let Some(width) = adjusted_width {
                 offset = width;
@@ -99,8 +110,7 @@ pub(super) fn multi_run_markup(
                 super::super::super::svg::escape_xml(&run.text)
             )
         })
-        .collect::<String>();
-    (author_family_markup(style), content)
+        .collect()
 }
 
 fn author_family_markup(style: &CssStyle) -> String {

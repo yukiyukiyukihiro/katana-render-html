@@ -29,27 +29,6 @@ impl std::fmt::Display for HtmlRuntimeError {
 
 impl std::error::Error for HtmlRuntimeError {}
 
-#[cfg(test)]
-mod tests {
-    use super::HtmlRuntimeError;
-
-    #[test]
-    fn subresource_error_preserves_diagnostic_context() {
-        assert_eq!(
-            HtmlRuntimeError::Subresource("blocked style.css".to_string()).to_string(),
-            "HTML subresource error: blocked style.css"
-        );
-    }
-
-    #[test]
-    fn external_script_error_preserves_source() {
-        assert_eq!(
-            HtmlRuntimeError::ExternalScript("main.js".to_string()).to_string(),
-            "external script is not supported: main.js"
-        );
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct HtmlNodeId(pub(crate) u64);
 
@@ -146,4 +125,25 @@ pub(super) enum DomValue {
     String(String),
     NodeId(u64),
     NodeIds(Vec<u64>),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HtmlRuntimeError;
+
+    #[test]
+    fn subresource_error_preserves_diagnostic_context() {
+        assert_eq!(
+            HtmlRuntimeError::Subresource("blocked style.css".to_string()).to_string(),
+            "HTML subresource error: blocked style.css"
+        );
+    }
+
+    #[test]
+    fn external_script_error_preserves_source() {
+        assert_eq!(
+            HtmlRuntimeError::ExternalScript("main.js".to_string()).to_string(),
+            "external script is not supported: main.js"
+        );
+    }
 }

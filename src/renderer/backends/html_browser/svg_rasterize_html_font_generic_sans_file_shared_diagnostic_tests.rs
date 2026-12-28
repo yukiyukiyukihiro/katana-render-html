@@ -4,7 +4,7 @@ use super::{
 };
 use katana_svg_engine::markdown::svg_rasterize::{
     FontSourceCaptureMode as Mode,
-    file_shared_diagnostic::{self, FrameRecord},
+    file_shared_diagnostic::{FileSharedDiagnostics, FrameRecord},
 };
 use std::time::Instant;
 
@@ -48,14 +48,14 @@ fn elapsed(started: Option<Instant>) -> u128 {
 
 #[test]
 fn diagnostic_rejects_an_otherwise_valid_file_arm_with_a_dropped_event() -> Result<(), String> {
-    file_shared_diagnostic::diagnostic_rejects_an_otherwise_valid_file_arm_with_a_dropped_event(
+    FileSharedDiagnostics::diagnostic_rejects_an_otherwise_valid_file_arm_with_a_dropped_event(
         observe_session,
     )
 }
 
 #[test]
 fn diagnose_real_interaction_file_vs_sharedfile_stage_costs() -> Result<(), String> {
-    file_shared_diagnostic::diagnose_real_interaction_file_vs_sharedfile_stage_costs(
+    FileSharedDiagnostics::diagnose_real_interaction_file_vs_sharedfile_stage_costs(
         &generic_sans_fixture(),
         observe_session,
     )
@@ -64,12 +64,12 @@ fn diagnose_real_interaction_file_vs_sharedfile_stage_costs() -> Result<(), Stri
 #[test]
 fn actual_file_shared_capture_validators_reject_missing_provenance_and_live_owners()
 -> Result<(), String> {
-    file_shared_diagnostic::actual_file_shared_capture_validators_reject_missing_provenance_and_live_owners(observe_session)
+    FileSharedDiagnostics::actual_file_shared_capture_validators_reject_missing_provenance_and_live_owners(observe_session)
 }
 
 #[test]
 fn actual_shared_audit_rejects_additional_boundary_mutations() -> Result<(), String> {
-    file_shared_diagnostic::actual_shared_audit_rejects_additional_boundary_mutations(
+    FileSharedDiagnostics::actual_shared_audit_rejects_additional_boundary_mutations(
         observe_session,
     )
 }

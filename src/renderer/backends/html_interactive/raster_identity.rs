@@ -1,8 +1,10 @@
+const SHA256_BYTES: usize = 32;
+
 use super::types::LayoutResult;
 use crate::markdown::svg_rasterize::GeneratedHtmlTextProvenance;
 use sha2::{Digest, Sha256};
 
-// 同じSVGでも、HTMLが生成した文字と文書由来の文字は描画経路が異なる。
+/* WHY: 同じSVGでも、HTMLが生成した文字と文書由来の文字は描画経路が異なる。 */
 #[derive(Default)]
 pub(super) struct GeneratedText {
     provenance: GeneratedHtmlTextProvenance,
@@ -22,13 +24,13 @@ impl GeneratedText {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct RasterIdentity {
-    digest: [u8; 32],
+    digest: [u8; SHA256_BYTES],
     bytes: usize,
 }
 
 impl RasterIdentity {
     pub(super) fn capture(layout: &LayoutResult, bytes: usize) -> Option<Self> {
-        // 参照先の画像は同じURLでも内容が変わり得る。
+        /* WHY: 参照先の画像は同じURLでも内容が変わり得る。 */
         if layout.svg.contains("href") {
             return None;
         }

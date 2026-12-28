@@ -1,3 +1,4 @@
+use crate::renderer::backends::html_interactive::parse_layout_value;
 type RowBounds = Vec<(f32, f32, f32)>;
 type TextExtents = Vec<(f32, f32)>;
 type ExactTextExtents<const N: usize> = [(f32, f32); N];
@@ -37,7 +38,7 @@ fn baseline_pair(document: &roxmltree::Document<'_>) -> Result<[f32; 2], String>
             .descendants()
             .find(|node| node.has_tag_name("text") && node.text() == Some(text))
             .and_then(|node| node.attribute("y"))
-            .and_then(|value| value.parse::<f32>().ok())
+            .and_then(parse_layout_value::<f32>)
     });
     match values {
         [Some(first), Some(second)] => Ok([first, second]),

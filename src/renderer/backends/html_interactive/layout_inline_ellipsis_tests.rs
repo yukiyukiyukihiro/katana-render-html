@@ -1,3 +1,6 @@
+const VIEWPORT_WIDTH: u32 = 620;
+const VIEWPORT_HEIGHT: u32 = 900;
+
 use super::HtmlLayoutRenderer;
 use crate::renderer::backends::html_browser::HtmlBrowserViewport;
 use crate::renderer::backends::html_document::HtmlDocument;
@@ -16,8 +19,8 @@ fn render_content(css: &str, content: &str) -> Result<String, String> {
     let document = HtmlDocument::parse(&source);
     let nodes = document.interactive_nodes_with_styles(&HashMap::new());
     let viewport = HtmlBrowserViewport {
-        width: 620,
-        height: 900,
+        width: VIEWPORT_WIDTH,
+        height: VIEWPORT_HEIGHT,
         device_scale_factor: 1.0,
     };
     let layout = HtmlLayoutRenderer::render(&nodes, viewport, 0.0, &HashMap::new(), None)?;

@@ -1,5 +1,6 @@
 use super::super::document::attribute;
 use super::CssStyle;
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 impl CssStyle {
     pub(super) fn inherit_legacy_table_cell_padding(&mut self, tag: &str, inherited: &Self) {
@@ -104,6 +105,6 @@ impl CssStyle {
 
 fn parse_finite_pixel(value: &str) -> Option<f32> {
     let value = value.trim().strip_suffix("px").unwrap_or(value.trim());
-    let value = value.parse::<f32>().ok()?;
+    let value = parse_layout_value::<f32>(value)?;
     value.is_finite().then_some(value)
 }

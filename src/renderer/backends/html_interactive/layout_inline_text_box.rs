@@ -15,6 +15,37 @@ pub(super) fn measure(
     inherited: &CssStyle,
     available: f32,
 ) -> Option<AtomicLineMetrics> {
+    let (tag, attributes, children) = element_parts(node)?;
+    let (style, text, flex) = prepare_text_box(tag, attributes, children, inherited, available)?;
+    let style = &style;
+    let width = InlineMeasurement::inline_element_width(children, style, available);
+    let outer_width = width - style.margin_left - style.margin_right;
+    let lines = wrap_text_with_style(
+        &text,
+        style.content_width(outer_width).max(MIN_LAYOUT_WIDTH),
+        style,
+    );
+    let content_height = lines.len() as f32 * style.line_height;
+    let height = outer_height(style, content_height);
+    let margin_height = style.margin_top + height + style.margin_bottom;
+    let baseline = text_box_baseline(
+        style,
+        &text,
+        &lines,
+        flex,
+        height,
+        content_height,
+        margin_height,
+    )?;
+    Some(AtomicLineMetrics {
+        width,
+        height: margin_height,
+        baseline,
+    })
+}
+
+type ElementParts<'a> = (&'a str, &'a [(String, String)], &'a [HtmlDocumentNode]);
+fn element_parts(node: &HtmlDocumentNode) -> Option<ElementParts<'_>> {
     let HtmlDocumentNode::Element {
         tag,
         attributes,
@@ -24,6 +55,42 @@ pub(super) fn measure(
     else {
         return None;
     };
+    Some((tag, attributes, children))
+}
+
+fn text_box_baseline(
+    style: &CssStyle,
+    text: &str,
+    lines: &[String],
+    flex: bool,
+    height: f32,
+    content_height: f32,
+    margin_height: f32,
+) -> Option<f32> {
+    /* WHY: CSS 2.2 §10.8.1 に従い、通常は最終行、overflow が visible 以外なら下マージン端を揃える。 */
+    if flex {
+        return Some(
+            style.margin_top
+                + text_baseline(text, style)?
+                + flex_cross_alignment(style, height, content_height),
+        );
+    }
+    if style.clips_overflow() || lines.is_empty() {
+        return Some(margin_height);
+    }
+    Some(
+        style.margin_top + content_height - style.line_height
+            + text_baseline(lines.last()?, style)?,
+    )
+}
+
+fn prepare_text_box(
+    tag: &str,
+    attributes: &[(String, String)],
+    children: &[HtmlDocumentNode],
+    inherited: &CssStyle,
+    available: f32,
+) -> Option<(CssStyle, String, bool)> {
     if children.is_empty()
         || !children
             .iter()
@@ -40,7 +107,7 @@ pub(super) fn measure(
         && (!style.inline_atomic
             || style.display != Display::Block
             || style.vertical_align != CssVerticalAlign::Baseline
-            || matches!(tag.as_str(), "button" | "input" | "select" | "textarea"))
+            || matches!(tag, "button" | "input" | "select" | "textarea"))
     {
         return None;
     }
@@ -50,32 +117,7 @@ pub(super) fn measure(
     }
     style.resolve_margin_against_inline_size(available);
     style.resolve_text_line_height(children);
-    let style = &style;
-    let width = InlineMeasurement::inline_element_width(children, style, available);
-    let outer_width = width - style.margin_left - style.margin_right;
-    let lines = wrap_text_with_style(
-        &text,
-        style.content_width(outer_width).max(MIN_LAYOUT_WIDTH),
-        style,
-    );
-    let content_height = lines.len() as f32 * style.line_height;
-    let height = outer_height(style, content_height);
-    let margin_height = style.margin_top + height + style.margin_bottom;
-    // CSS 2.2 §10.8.1。通常は最終行、overflow が visible 以外なら下マージン端を揃える。
-    let baseline = if flex {
-        style.margin_top
-            + text_baseline(&text, style)?
-            + flex_cross_alignment(style, height, content_height)
-    } else if style.clips_overflow() || lines.is_empty() {
-        margin_height
-    } else {
-        style.margin_top + content_height - style.line_height + text_baseline(lines.last()?, style)?
-    };
-    Some(AtomicLineMetrics {
-        width,
-        height: margin_height,
-        baseline,
-    })
+    Some((style, text, flex))
 }
 
 fn outer_height(style: &CssStyle, content_height: f32) -> f32 {

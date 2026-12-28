@@ -68,12 +68,15 @@ fn disabled_and_nested_scopes_track_only_real_calls() {
 #[test]
 fn real_calls_restore_scope_after_unwind() {
     let style = CssStyle::browser_default();
-    let _ = std::panic::catch_unwind(|| {
-        let _scope = TextMeasurementDiagnosticScope::enter(true);
-        let _ = text_width("unwind", &style);
-        let _ = wrap_text_with_style(MIXED_TEXT, NARROW_WIDTH, &style);
-        std::panic::resume_unwind(Box::new("flow diagnostic unwind"));
-    });
+    assert!(
+        std::panic::catch_unwind(|| {
+            let _scope = TextMeasurementDiagnosticScope::enter(true);
+            let _ = text_width("unwind", &style);
+            let _ = wrap_text_with_style(MIXED_TEXT, NARROW_WIDTH, &style);
+            std::panic::resume_unwind(Box::new("flow diagnostic unwind"));
+        })
+        .is_err()
+    );
 
     assert!(super::super::start_measurement().is_none());
     let mut restored = TextMeasurementDiagnosticScope::enter(true);

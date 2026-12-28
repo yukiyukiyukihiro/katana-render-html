@@ -1,3 +1,4 @@
+use crate::renderer::backends::html_interactive::parse_layout_value;
 mod chrome_interactions;
 mod feature_diagnostic;
 mod full_scroll_diagnostic;
@@ -42,7 +43,7 @@ pub(super) fn first_text_x(svg: &str) -> Option<f32> {
             let text = &line[line.find("<text")?..];
             let start = text.find(TEXT_X_ATTRIBUTE_PREFIX)? + TEXT_X_ATTRIBUTE_PREFIX.len();
             let suffix = text[start..].find('"')?;
-            text[start..start + suffix].parse::<f32>().ok()
+            parse_layout_value::<f32>(&text[start..start + suffix])
         })
 }
 

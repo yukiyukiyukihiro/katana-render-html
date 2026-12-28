@@ -1,3 +1,6 @@
+const VIEWPORT_WIDTH: u32 = 320;
+const VIEWPORT_HEIGHT: u32 = 200;
+
 use super::super::super::html_browser::HtmlBrowserSource;
 use super::super::super::html_browser::HtmlBrowserViewport;
 use super::super::session::HtmlInteractiveSession;
@@ -5,7 +8,8 @@ use super::super::tests::test_error;
 fn start_public_session(html: &str) -> Result<HtmlInteractiveSession, String> {
     let source =
         HtmlBrowserSource::new(html, "https://example.test/index.html").map_err(test_error)?;
-    let viewport = HtmlBrowserViewport::new(320, 200, 1.0).map_err(test_error)?;
+    let viewport =
+        HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0).map_err(test_error)?;
     HtmlInteractiveSession::start(source, viewport).map_err(test_error)
 }
 

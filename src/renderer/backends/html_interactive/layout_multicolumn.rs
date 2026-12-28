@@ -161,7 +161,7 @@ fn flow_items(children: &[HtmlDocumentNode]) -> Vec<&HtmlDocumentNode> {
 }
 
 fn balanced_column_height(total: f32, count: usize) -> f32 {
-    // 1列なら配分は不要。切り上げると次のブロックの開始位置がずれる。
+    /* WHY: 1列なら配分は不要。切り上げると次のブロックの開始位置がずれる。 */
     if count == 1 {
         return total.max(MIN_COLUMN_WIDTH);
     }

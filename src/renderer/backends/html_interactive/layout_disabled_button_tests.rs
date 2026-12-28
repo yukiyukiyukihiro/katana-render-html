@@ -1,3 +1,7 @@
+const VIEWPORT_WIDTH: u32 = 160;
+const VIEWPORT_HEIGHT: u32 = 80;
+const RGBA_CHANNELS: usize = 4;
+
 use crate::renderer::backends::{
     html_browser::{HtmlBrowserSource, HtmlBrowserViewport},
     html_interactive::{HtmlInteractiveSession, tests::test_error},
@@ -9,16 +13,21 @@ fn render(button: &str) -> Result<HtmlInteractiveSession, String> {
     );
     let source =
         HtmlBrowserSource::new(&html, "https://example.test/buttons").map_err(test_error)?;
-    let viewport = HtmlBrowserViewport::new(160, 80, 1.0).map_err(test_error)?;
+    let viewport =
+        HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0).map_err(test_error)?;
     HtmlInteractiveSession::start(source, viewport).map_err(test_error)
 }
 
-fn sample(session: &HtmlInteractiveSession, x: usize, y: usize) -> Result<[u8; 4], String> {
+fn sample(
+    session: &HtmlInteractiveSession,
+    x: usize,
+    y: usize,
+) -> Result<[u8; RGBA_CHANNELS], String> {
     let frame = session.latest_frame().ok_or("missing button frame")?;
-    let offset = (y * frame.viewport.width as usize + x) * 4;
+    let offset = (y * frame.viewport.width as usize + x) * RGBA_CHANNELS;
     frame
         .pixels
-        .get(offset..offset + 4)
+        .get(offset..offset + RGBA_CHANNELS)
         .and_then(|pixel| pixel.try_into().ok())
         .ok_or_else(|| "missing button pixel".into())
 }
@@ -29,7 +38,7 @@ fn disabled_button_paints_native_frame_and_dims_label() -> Result<(), String> {
     let disabled = render("<button disabled>Save</button>")?;
     assert_eq!(sample(&active, 12, 0)?, [118, 118, 118, 255]);
     assert_eq!(sample(&active, 12, 1)?, [239, 239, 239, 255]);
-    // Chrome の標準枠は無効時も 1px。各OSの丸め差は枠の1階調だけに留める。
+    /* WHY: Chrome の標準枠は無効時も 1px。各OSの丸め差は枠の1階調だけに留める。 */
     let edge = sample(&disabled, 12, 0)?;
     assert!(
         matches!(edge, [207, 207, 207, 255] | [208, 208, 208, 255]),

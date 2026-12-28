@@ -62,7 +62,7 @@ impl HtmlLayoutRenderer {
 
 pub(super) fn list_marker_style(children: &[HtmlDocumentNode], style: &CssStyle) -> CssStyle {
     let mut marker_style = style.clone();
-    // 順序付きリストの番号だけに等幅数字を使い、本文と著者指定は保持する。
+    /* WHY: 順序付きリストの番号だけに等幅数字を使い、本文と著者指定は保持する。 */
     if marker_style.font_feature_settings.is_none() {
         marker_style.font_feature_settings = Some(r#""tnum" 1"#.into());
     }

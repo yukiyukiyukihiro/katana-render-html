@@ -1,5 +1,5 @@
-use katana_render_support::test_support::probe_io::{TempProbeDirectory, sha256};
-use katana_render_support::test_support::probe_process::run_exact_probe;
+use katana_render_support::test_support::probe_io::{ProbeIo, TempProbeDirectory};
+use katana_render_support::test_support::probe_process::ProbeProcess;
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -29,9 +29,9 @@ fn check_frame(case: &str, require_glyphs: bool) -> TestResult<()> {
     let request = directory.file("frame-request.json");
     let html = if require_glyphs { HTML } else { NO_TEXT_HTML };
     std::fs::write(&input, html)?;
-    let source_sha = sha256(html.as_bytes());
+    let source_sha = ProbeIo::sha256(html.as_bytes());
     write_frame_request(&request, &input, &output, &source_sha)?;
-    run_exact_probe(
+    ProbeProcess::run_exact_probe(
         &format!("{FRAME_MODULE}::{case}"),
         &[("KRR_HTML_FONT_AUDIT_REQUEST", &request)],
     )?;
@@ -59,7 +59,7 @@ fn validate_frame(output: &Path, source_sha: &str, require_glyphs: bool) -> Test
     let png = image::load_from_memory(&std::fs::read(output.join("frame.png"))?)?.to_rgba8();
     assert_eq!((png.width(), png.height()), (320, 180));
     assert!(png.pixels().any(|pixel| pixel[3] != 0));
-    assert_eq!(report["rgbaSha256"], sha256(png.as_raw()));
+    assert_eq!(report["rgbaSha256"], ProbeIo::sha256(png.as_raw()));
     check_svg_sha(output, "render-input.svg", &report["renderInputSvgSha256"])?;
     check_svg_sha(output, "resolved-svg.svg", &report["resolvedSvgSha256"])?;
     validate_glyph_audit(&report["audit"], require_glyphs)
@@ -67,7 +67,7 @@ fn validate_frame(output: &Path, source_sha: &str, require_glyphs: bool) -> Test
 
 fn check_svg_sha(output: &Path, name: &str, expected: &Value) -> TestResult<()> {
     let bytes = std::fs::read(output.join(name))?;
-    assert_eq!(*expected, sha256(&bytes));
+    assert_eq!(*expected, ProbeIo::sha256(&bytes));
     Ok(())
 }
 

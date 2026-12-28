@@ -1,5 +1,5 @@
 use image::ImageEncoder;
-use katana_render_support::test_support::probe_io::{sha256, write_fresh_file};
+use katana_render_support::test_support::probe_io::ProbeIo;
 use katana_svg_engine::markdown::svg_rasterize::GlyphPaintDiagnostic;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -87,46 +87,6 @@ pub(super) fn assert_frame_paint_evidence(
     Ok(trees)
 }
 
-fn read_request() -> Result<(Request, String, String, String), String> {
-    let request = load_request()?;
-    let (html, source_sha, origin) = read_input(&request)?;
-    if request.output.is_relative() {
-        return Err("output directory must be absolute".to_owned());
-    }
-    std::fs::create_dir(&request.output)
-        .map_err(|error| format!("create fresh output: {error}"))?;
-    Ok((request, html, source_sha, origin))
-}
-
-fn load_request() -> Result<Request, String> {
-    let request_path = std::env::var_os("KRR_HTML_FONT_AUDIT_REQUEST")
-        .map(PathBuf::from)
-        .ok_or("KRR_HTML_FONT_AUDIT_REQUEST is required")?;
-    if request_path.is_relative() {
-        return Err("KRR_HTML_FONT_AUDIT_REQUEST must be absolute".to_owned());
-    }
-    serde_json::from_slice(
-        &std::fs::read(&request_path).map_err(|error| format!("read request: {error}"))?,
-    )
-    .map_err(|error| format!("parse request: {error}"))
-}
-
-fn read_input(request: &Request) -> Result<(String, String, String), String> {
-    let input = request
-        .input
-        .canonicalize()
-        .map_err(|error| format!("canonicalize input: {error}"))?;
-    let html = std::fs::read_to_string(&input).map_err(|error| format!("read input: {error}"))?;
-    let source_sha = sha256(html.as_bytes());
-    if source_sha != request.expected_source_sha256 {
-        return Err("input source SHA256 does not match request".to_owned());
-    }
-    let origin = url::Url::from_file_path(&input)
-        .map_err(|()| "input path cannot form file origin".to_owned())?
-        .to_string();
-    Ok((html, source_sha, origin))
-}
-
 fn save_capture(
     request: &Request,
     source_sha: &str,
@@ -156,7 +116,7 @@ fn save_capture(
 fn actual_binary_sha() -> Result<String, String> {
     let binary = std::fs::read(std::env::current_exe().map_err(|error| error.to_string())?)
         .map_err(|error| error.to_string())?;
-    Ok(sha256(&binary))
+    Ok(ProbeIo::sha256(&binary))
 }
 
 fn save_frame_png(request: &Request, frame: &crate::HtmlBrowserFrame) -> Result<(), String> {
@@ -182,7 +142,7 @@ fn capture_report(
         "origin": origin,
         "viewport": {"width": frame.viewport.width, "height": frame.viewport.height, "scale": frame.viewport.device_scale_factor, "scrollY": frame.scroll_y},
         "actualBinarySha256": assets.actual_binary_sha,
-        "rgbaSha256": sha256(&frame.pixels),
+        "rgbaSha256": ProbeIo::sha256(&frame.pixels),
         "glyphPaintCapture": glyph_paint_capture,
         "formalAcceptance": false,
         "audit": audit,
@@ -194,74 +154,6 @@ fn write_report(request: &Request, report: &serde_json::Value) -> Result<(), Str
         &request.output.join("report.json"),
         &serde_json::to_vec_pretty(report).map_err(|error| error.to_string())?,
     )
-}
-
-fn save_svg_capture(request: &Request, audit: &serde_json::Value) -> Result<SvgCapture, String> {
-    let (render_input, render_input_sha, render_input_paint_call) = root_render_input(audit)?;
-    let (resolved_svg, resolved_svg_sha) = root_resolved_svg(audit)?;
-    write_fresh(
-        &request.output.join("render-input.svg"),
-        render_input.as_bytes(),
-    )?;
-    write_fresh(
-        &request.output.join("resolved-svg.svg"),
-        resolved_svg.as_bytes(),
-    )?;
-    Ok(SvgCapture {
-        render_input_sha,
-        render_input_paint_call,
-        resolved_svg_sha,
-    })
-}
-
-fn root_resolved_svg(audit: &serde_json::Value) -> Result<(String, String), String> {
-    let root = root_tree(audit)?;
-    root_svg_field(
-        root,
-        "resolvedSvg",
-        "resolvedSvgSha256",
-        "root resolved SVG",
-    )
-}
-
-fn root_render_input(audit: &serde_json::Value) -> Result<(String, String, u64), String> {
-    let root = root_tree(audit)?;
-    let (source, source_sha) = root_svg_field(
-        root,
-        "sourceSvg",
-        "sourceSvgSha256",
-        "root render input source",
-    )?;
-    let paint_call = root["paintCall"]
-        .as_u64()
-        .ok_or("root render input paint call is absent")?;
-    Ok((source, source_sha, paint_call))
-}
-
-fn root_tree(audit: &serde_json::Value) -> Result<&serde_json::Value, String> {
-    audit["finalGlyphTrees"]
-        .as_array()
-        .ok_or("final glyph tree evidence is absent")?
-        .iter()
-        .rev()
-        .find(|tree| tree["treePath"] == "root")
-        .ok_or_else(|| "root final glyph tree evidence is absent".to_owned())
-}
-
-fn root_svg_field(
-    root: &serde_json::Value,
-    svg_field: &str,
-    sha_field: &str,
-    label: &str,
-) -> Result<(String, String), String> {
-    let svg = root[svg_field]
-        .as_str()
-        .ok_or_else(|| format!("{} SVG is absent", label))?;
-    let sha = sha256(svg.as_bytes());
-    if root[sha_field] != sha {
-        return Err(format!("{} SVG SHA differs from audit", label));
-    }
-    Ok((svg.to_owned(), sha))
 }
 
 fn encode_png(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
@@ -278,5 +170,13 @@ fn encode_png(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
 }
 
 fn write_fresh(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    write_fresh_file(path, bytes).map_err(|error| error.to_string())
+    ProbeIo::write_fresh_file(path, bytes).map_err(|error| error.to_string())
 }
+
+#[path = "svg_rasterize_html_font_frame_diagnostic_svg_capture_tests.rs"]
+mod svg_capture;
+use svg_capture::save_svg_capture;
+
+#[path = "svg_rasterize_html_font_frame_diagnostic_request_tests.rs"]
+mod request;
+use request::read_request;

@@ -26,8 +26,8 @@ fn fallback_shift(style: &CssStyle, run: &HtmlPaintFontRun) -> Option<f32> {
     if primary == run.family {
         return Some(0.0);
     }
-    // 行高を0にして行の中央から欧文基準線までの距離を得る。
-    // 列と入力範囲は動かさず、正立字形だけ描画書体の中央基準線に揃える。
+    /* WHY: 行高を0にして行の中央から欧文基準線までの距離を得る。 */
+    /* WHY: 列と入力範囲は動かさず、正立字形だけ描画書体の中央基準線に揃える。 */
     let offset = |family: &str| {
         SvgRasterizeOps::html_text_baseline_for_text(
             &run.text,

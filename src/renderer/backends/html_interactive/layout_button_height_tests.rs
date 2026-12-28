@@ -79,7 +79,7 @@ fn linux_default_button_height_uses_the_same_font_as_its_label() -> Result<(), S
         )
         .ok_or("missing default control font metrics")
     };
-    // 代替書体の下端が浅くても、既定書体で確保した行の下端は保たれる。
+    /* WHY: 代替書体の下端が浅くても、既定書体で確保した行の下端は保たれる。 */
     let primary = measure(" ")?;
     for (id, label) in [("latin", "OK"), ("japanese", "保存")] {
         let (above, below) = measure(label)?;

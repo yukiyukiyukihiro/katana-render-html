@@ -11,42 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("unexpected arguments".into());
     }
     let source = fs::read_to_string(input)?;
-    v8::V8::set_flags_from_string("--single-threaded");
-    v8::V8::initialize_platform(v8::new_single_threaded_default_platform(false).make_shared());
-    v8::V8::initialize();
-    let isolate = &mut v8::Isolate::new(Default::default());
-    v8::scope!(let hs, isolate);
-    let context = v8::Context::new(hs, Default::default());
-    let scope = &mut v8::ContextScope::new(hs, context);
-    let text = v8::String::new(scope, &source).ok_or("DOM source allocation failed")?;
-    let name =
-        v8::String::new(scope, "krr-html-dom-bootstrap").ok_or("origin allocation failed")?;
-    let origin = v8::ScriptOrigin::new(
-        scope,
-        name.into(),
-        0,
-        0,
-        false,
-        0,
-        Some(name.into()),
-        false,
-        false,
-        false,
-        None,
-    );
-    let mut input = v8::script_compiler::Source::new(text, Some(&origin));
-    let script = v8::script_compiler::compile(
-        scope,
-        &mut input,
-        // 開くたびに未使用のDOM関数まで復元すると、再表示時の常駐メモリが増える。
-        v8::script_compiler::CompileOptions::NoCompileOptions,
-        v8::script_compiler::NoCacheReason::NoReason,
-    )
-    .ok_or("DOM bootstrap compilation failed")?;
-    let cache = script
-        .get_unbound_script(scope)
-        .create_code_cache()
-        .ok_or("DOM code cache generation failed")?;
+    let cache = compile_cache(&source)?;
     let mut output = v8::script_compiler::cached_data_version_tag()
         .to_le_bytes()
         .to_vec();
@@ -62,4 +27,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cache.len()
     );
     Ok(())
+}
+
+fn origin<'s>(
+    scope: &v8::PinScope<'s, '_>,
+) -> Result<v8::ScriptOrigin<'s>, Box<dyn std::error::Error>> {
+    let name =
+        v8::String::new(scope, "krr-html-dom-bootstrap").ok_or("origin allocation failed")?;
+    Ok(v8::ScriptOrigin::new(
+        scope,
+        name.into(),
+        0,
+        0,
+        false,
+        0,
+        Some(name.into()),
+        false,
+        false,
+        false,
+        None,
+    ))
+}
+
+fn compile_cache(source: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    v8::V8::set_flags_from_string("--single-threaded");
+    v8::V8::initialize_platform(v8::new_single_threaded_default_platform(false).make_shared());
+    v8::V8::initialize();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    v8::scope!(let hs, isolate);
+    let context = v8::Context::new(hs, Default::default());
+    let scope = &mut v8::ContextScope::new(hs, context);
+    let text = v8::String::new(scope, source).ok_or("DOM source allocation failed")?;
+    let origin = origin(scope)?;
+    let mut input = v8::script_compiler::Source::new(text, Some(&origin));
+    let script = v8::script_compiler::compile(
+        scope,
+        &mut input,
+        /* WHY: 開くたびに未使用のDOM関数まで復元すると、再表示時の常駐メモリが増える。 */
+        v8::script_compiler::CompileOptions::NoCompileOptions,
+        v8::script_compiler::NoCacheReason::NoReason,
+    )
+    .ok_or("DOM bootstrap compilation failed")?;
+    let cache = script
+        .get_unbound_script(scope)
+        .create_code_cache()
+        .ok_or("DOM code cache generation failed")?;
+    Ok(cache.to_vec())
 }

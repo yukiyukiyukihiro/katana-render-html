@@ -1,3 +1,4 @@
+use crate::renderer::backends::html_interactive::parse_layout_value;
 use crate::renderer::backends::html_interactive::{
     document::border_color,
     style::{CssSelectBackground, CssStyle},
@@ -80,6 +81,6 @@ fn display_value(value: &str) -> Option<(Display, Option<bool>)> {
         "inline-block" => Some((Display::Block, Some(true))),
         "inline-flex" => Some((Display::Flex, Some(true))),
         "inline-grid" => Some((Display::Grid, Some(true))),
-        _ => value.parse().ok().map(|display| (display, None)),
+        _ => parse_layout_value(value).map(|display| (display, None)),
     }
 }

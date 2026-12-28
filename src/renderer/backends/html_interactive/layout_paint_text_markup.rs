@@ -38,7 +38,7 @@ fn adjusted_width(
     dx: Option<&str>,
     width: f32,
 ) -> Option<f32> {
-    // 文字間隔はSVGの送り幅に加算される。間隔込みの幅で字形まで拡大しない。
+    /* WHY: 文字間隔はSVGの送り幅に加算される。間隔込みの幅で字形まで拡大しない。 */
     (word_spacing.is_none() && style.letter_spacing == 0.0 && dx.is_none()).then_some(width)
 }
 

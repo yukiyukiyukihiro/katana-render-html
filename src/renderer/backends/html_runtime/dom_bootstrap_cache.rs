@@ -38,14 +38,14 @@ mod cached {
             &self,
             scope: &mut v8::PinScope<'s, '_>,
         ) -> Result<Option<CompiledScript<'s>>, HtmlRuntimeError> {
-            // 固定のスクリプトを開くたびにUTF-8から変換する必要はない。
+            /* WHY: 固定のスクリプトを開くたびにUTF-8から変換する必要はない。 */
             let source_utf16 = SOURCE_UTF16.get_or_init(|| DOM_BOOTSTRAP.encode_utf16().collect());
             let source = v8::String::new_from_two_byte(scope, source_utf16, Default::default())
                 .ok_or_else(evaluation::source_allocation_error)?;
             let name = v8::String::new(scope, super::NAME)
                 .ok_or_else(evaluation::filename_allocation_error)?;
-            // SAFETY: このキャッシュは同梱DOMソースと同じoriginで生成した配布物。
-            // ソースのSHAと初期化済みV8の互換タグが一致する場合に限り読み込む。
+            /* SAFETY: このキャッシュは同梱DOMソースと同じoriginで生成した配布物。
+             * ソースのSHAと初期化済みV8の互換タグが一致する場合に限り読み込む。 */
             Ok(unsafe { JsRuntime::compile_with_trusted_cache(scope, source, name, self.0) })
         }
     }
