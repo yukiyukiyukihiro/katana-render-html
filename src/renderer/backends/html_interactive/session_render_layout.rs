@@ -21,6 +21,7 @@ impl HtmlInteractiveSession {
         &mut self,
         generation: u64,
     ) -> Result<LayoutResult, HtmlBrowserError> {
+        self.published_anchors.clear();
         let total_started = self.trace.start();
         let started = self.trace.start();
         let projection = self.project_nodes()?;
@@ -46,6 +47,27 @@ impl HtmlInteractiveSession {
             (self.viewport.width, self.viewport.height),
         );
         Ok(rendered)
+    }
+
+    pub(super) fn published_anchor_position(
+        &self,
+        fragment: &str,
+    ) -> Result<Option<f32>, HtmlBrowserError> {
+        let Some(position) = self.published_anchors.get(fragment).copied() else {
+            return Ok(None);
+        };
+        /* WHY: 入力値と外部画像は DOM の投影だけでは同じ位置を保証できない。 */
+        if self.last_raster.is_none()
+            || self.focused_input.is_some()
+            || !self.input_values.is_empty()
+        {
+            return Ok(None);
+        }
+        /* WHY: クリックで :focus が変わるとリンク先も動く。前のフレームと同じ計算済みスタイルだけを使う。 */
+        let current = self.project_nodes()?;
+        let unchanged =
+            self.flow_projection_fingerprint == Some(projection_fingerprint(&current.nodes));
+        Ok(unchanged.then_some(position))
     }
 
     fn invalidate_flow_measurements_if_projection_changed(&mut self, nodes: &[HtmlDocumentNode]) {

@@ -7,7 +7,7 @@ fn native_dom_and_navigation_work_without_creating_an_isolate() -> Result<(), St
     let html = "<a id=link href='#end'>Jump</a><input id=field><p id=end>End</p>";
     let mut session = start(html)?;
     assert!(session.isolate.is_none());
-    assert!(!session.can_run_scroll_callbacks());
+    assert!(session.is_scriptless());
 
     let field = session
         .node_for_element_id("field")
@@ -27,7 +27,7 @@ fn native_dom_and_navigation_work_without_creating_an_isolate() -> Result<(), St
 #[test]
 fn a_script_keeps_pre_scroll_geometry_even_before_registering_listeners() -> Result<(), String> {
     let session = start("<script>window.ready = true;</script>")?;
-    assert!(session.can_run_scroll_callbacks());
+    assert!(!session.is_scriptless());
     Ok(())
 }
 

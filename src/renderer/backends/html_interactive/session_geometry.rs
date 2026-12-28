@@ -12,6 +12,9 @@ use intersection::intersection_metadata;
 
 impl HtmlInteractiveSession {
     pub(super) fn store_layout_geometry(&mut self, layout: LayoutResult) {
+        if self.runtime.is_scriptless() {
+            self.published_anchors = layout.anchor_positions;
+        }
         self.hit_targets = layout.hit_targets;
         self.element_boxes = layout.element_boxes;
         self.scroll_geometry.content_height = layout.content_height;

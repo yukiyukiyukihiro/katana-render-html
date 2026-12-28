@@ -111,3 +111,46 @@ pub(super) fn fragment_document() -> String {
         "<p>spacer</p>".repeat(30)
     )
 }
+
+#[test]
+fn a_static_link_uses_the_published_anchor_and_updates_the_frame() -> TestResult {
+    let html = "<style>html,body{margin:0}a{display:block;height:40px}</style><a id=jump href=#dest>Jump</a><div id=dest style='height:1200px'>Destination</div>";
+    let mut session = start(html)?;
+    assert_eq!(
+        session
+            .published_anchor_position("dest")
+            .map_err(to_string)?,
+        Some(40.0)
+    );
+    click_element(&mut session, "jump")?;
+    assert_eq!(session.scroll_geometry.scroll_y, 40.0);
+    assert_eq!(session.latest_frame().map(|f| f.scroll_y), Some(40.0));
+    Ok(())
+}
+
+#[test]
+fn a_link_that_grows_on_focus_requires_a_new_anchor_position() -> TestResult {
+    let html = "<style>html,body{margin:0}a{display:block;height:40px}a:focus{height:130px}</style><a id=jump href=#dest>Jump</a><div id=dest style='height:1200px'>Destination</div>";
+    let mut session = start(html)?;
+    assert_eq!(
+        session
+            .published_anchor_position("dest")
+            .map_err(to_string)?,
+        Some(40.0)
+    );
+    click_element(&mut session, "jump")?;
+    assert_eq!(session.scroll_geometry.scroll_y, 130.0);
+    Ok(())
+}
+
+#[test]
+fn scripted_links_do_not_reuse_anchor_positions() -> TestResult {
+    let session = start(&fragment_document())?;
+    assert_eq!(
+        session
+            .published_anchor_position("target")
+            .map_err(to_string)?,
+        None
+    );
+    Ok(())
+}

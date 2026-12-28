@@ -79,8 +79,8 @@ impl StaticHtmlRuntimeSession {
         }
     }
 
-    pub(in crate::renderer::backends) fn can_run_scroll_callbacks(&self) -> bool {
-        self.scriptless.is_none()
+    pub(in crate::renderer::backends) fn is_scriptless(&self) -> bool {
+        self.scriptless.is_some()
     }
 
     fn dom_document(&self) -> Result<&RefCell<HtmlDocument>, HtmlRuntimeError> {
