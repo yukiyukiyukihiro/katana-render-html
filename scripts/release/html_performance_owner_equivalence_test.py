@@ -57,7 +57,9 @@ class OwnerEquivalenceTest(unittest.TestCase):
         fixed_head = "805d199265c015b515af11f3e5db640a59203d04"
         old = harness_sources(old_head)
         fixed = harness_sources(fixed_head)
-        current = harness_sources("HEAD")
+        # 移管時の構成と、その後にモジュールを分割した現行の構成を別々に検証する。
+        current = harness_sources("0947d3889de7b89a807b1d78c78a4fc2d915265b")
+        split = harness_sources("HEAD")
         for path in owner._OWNER_MOVED_FILES.values():
             fixed[path] = subprocess.check_output(
                 ["git", "--no-replace-objects", "show", fixed_head + ":" + path], cwd=root
@@ -75,6 +77,14 @@ class OwnerEquivalenceTest(unittest.TestCase):
         owner.verify_owner_harness_sources(
             records(old), records(fixed), records(current), old_head, fixed_head, read
         )
+        for path, original in owner._OWNER_MOVED_FILES.items():
+            self.assertEqual(split[path], fixed[original], path)
+        split["Cargo.lock"] = current["Cargo.lock"]
+        with self.assertRaisesRegex(ValueError, "owner harness inventory differs"):
+            owner.verify_owner_harness_sources(
+                records(old), records(fixed), records(split), old_head, fixed_head,
+                lambda revision, path: split[path] if revision == "HEAD" else read(revision, path),
+            )
         missing = records(current)
         del missing["Cargo.lock"]
         with self.assertRaisesRegex(ValueError, "owner product Cargo.lock"):
