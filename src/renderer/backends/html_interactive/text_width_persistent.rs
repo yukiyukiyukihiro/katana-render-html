@@ -18,22 +18,24 @@ impl PersistentTextWidthKey {
 
 #[derive(Default)]
 pub(super) struct PersistentTextWidthCache {
-    values: HashMap<PersistentTextWidthKey, f32>,
+    values: HashMap<TextMeasurementKey, (HtmlTextMeasurementTokenKey, f32)>,
 }
 
 impl PersistentTextWidthCache {
     pub(super) fn get(&self, key: &PersistentTextWidthKey) -> Option<f32> {
-        self.values.get(key).copied()
+        let (token, width) = self.values.get(&key.measurement)?;
+        (token == &key.token).then_some(*width)
     }
 
     pub(super) fn insert(&mut self, key: PersistentTextWidthKey, width: f32) {
         if self.values.len() >= MAX_PERSISTENT_WIDTHS
-            && !self.values.contains_key(&key)
+            && !self.values.contains_key(&key.measurement)
             && let Some(evicted) = self.values.keys().next().cloned()
         {
             self.values.remove(&evicted);
         }
-        self.values.insert(key, width);
+        /* WHY: 同じ文字列とスタイルに対し、旧書体の測定結果を世代数だけ残さない。 */
+        self.values.insert(key.measurement, (key.token, width));
     }
 
     #[cfg(test)]

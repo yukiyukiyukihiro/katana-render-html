@@ -136,6 +136,27 @@ fn persistent_width_cache_is_bounded_and_updates_existing_keys() -> Result<(), S
     Ok(())
 }
 
+#[cfg(not(target_os = "windows"))]
+#[test]
+fn a_new_font_token_replaces_the_previous_width_for_one_measurement() -> Result<(), String> {
+    let style = CssStyle::browser_default();
+    let text = "font change";
+    let first = platform_token(text, &style.font_family)?.ok_or("missing first token")?;
+    let second = platform_token(text, "Noto Sans")?.ok_or("missing replacement token")?;
+    assert_ne!(first.key(), second.key());
+    let measurement = TextMeasurementKey::new(text, &style);
+    let old = PersistentTextWidthKey::new(measurement.clone(), first.key());
+    let new = PersistentTextWidthKey::new(measurement, second.key());
+    let mut cache = PersistentTextWidthCache::default();
+    cache.insert(old.clone(), 21.0);
+    assert_eq!(cache.get(&new), None);
+    cache.insert(new.clone(), REPLACEMENT_WIDTH);
+    assert_eq!(cache.len(), 1);
+    assert_eq!(cache.get(&old), None);
+    assert_eq!(cache.get(&new), Some(REPLACEMENT_WIDTH));
+    Ok(())
+}
+
 #[test]
 fn measurement_token_key_tracks_proof_identity() -> Result<(), String> {
     let style = CssStyle::browser_default();
