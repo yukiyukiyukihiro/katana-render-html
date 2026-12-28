@@ -85,7 +85,7 @@ def v4_reassessment_program_change(path: str, old: bytes, current: bytes, *,
     after = (hashlib.sha256(current).hexdigest(), len(current))
     if path == "scripts/release/html_performance_source_reuse.py":
         return (before in V3_REASSESSMENT_SELF_PREDECESSORS
-                or before == ("42995d2e0cf3a4d1e988c70699b909cdef73cb2058bddc4e48486746bd6a3dc9", 65857)) and (current == Path(__file__).read_bytes() or before != after and after == ("85d9ff1f649fcef4b85cdd7634b4ce4c711a4e567d7203eecbea33793954b4eb", 74484))
+                or before == ("42995d2e0cf3a4d1e988c70699b909cdef73cb2058bddc4e48486746bd6a3dc9", 65857)) and (current == Path(__file__).with_name("html_performance_source_reuse.py").read_bytes() or before != after and after == ("85d9ff1f649fcef4b85cdd7634b4ce4c711a4e567d7203eecbea33793954b4eb", 74484))
     if (before, after) not in V4_REASSESSMENT_PROGRAM_PAIRS.get(path, frozenset()):
         return False
     return path != "scripts/release/produce_html_performance_evidence.py" or _reassessment_producer_ast_matches(old, current, v4=True)

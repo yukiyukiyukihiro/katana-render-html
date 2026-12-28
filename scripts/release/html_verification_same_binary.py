@@ -86,6 +86,13 @@ class SameBinaryTest(MeasurementFixture):
             if args[0] == "show" and not text:
                 return current
             raise AssertionError(args)
+        # 分割後のモジュールは当時の承認済みプログラムに含めない。
+        with self.assertRaisesRegex(ValueError, "reviewed same-binary source differs"):
+            html_verify_reuse._require_reviewed_same_binary_program(self.root, head, git_query=query)
+        current = subprocess.check_output([
+            "git", "--no-replace-objects", "-C", str(Path(__file__).resolve().parents[2]), "show",
+            "cf49b88a043086f2745f4b8430c863eb4a6940da:scripts/release/html_performance_source_reuse.py",
+        ])
         html_verify_reuse._require_reviewed_same_binary_program(self.root, head, git_query=query)
         with patch.object(reuse, "reviewed_same_binary_self", return_value=False):
             with self.assertRaisesRegex(ValueError, "reviewed same-binary source differs"):
