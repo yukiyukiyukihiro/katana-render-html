@@ -22,6 +22,15 @@ HTML_PERFORMANCE_REPLAY_ARGS := if HTML_PERFORMANCE_REPLAY_PATH + HTML_PERFORMAN
 HTML_PERFORMANCE_PYTHON_REQUIREMENTS := REPO_ROOT + "/scripts/release/html-performance-requirements.lock"
 COVERAGE_TEST_ONLY_IGNORE_FILENAME_REGEX := "(^|[/\\\\])scripts[/\\\\]html[/\\\\]performance-harness[/\\\\]src[/\\\\]([^/\\\\]+[/\\\\])*[^/\\\\]+(_tests|_test_support)\\.rs$"
 
+KAL_VERSION := "0.7.0"
+
+install-ast-lint:
+    {{CARGO}} install --locked katana-ast-lint --version '={{KAL_VERSION}}'
+
+ast-lint:
+    @test "$(kal --version)" = "kal {{KAL_VERSION}}" || { echo "Run just install-ast-lint" >&2; exit 1; }
+    kal check --text
+
 # 固定KRRのlock/pin検査。requirementsと明示pinの同期を変更しない。
 html-performance-lock-pin-check:
     python3 -m unittest discover -s scripts/release -p verify_html_performance_evidence_test.py -k test_current_harness_lock_matches_explicit_pin --failfast
@@ -45,7 +54,7 @@ update:
     {{CARGO}} +stable update
     python3 -B scripts/release/update_html_harness.py
     {{CARGO}} +stable update --manifest-path scripts/html/performance-harness/Cargo.toml
-    validation_repo=HiroyukiFuruno/katana-render-validation
+    validation_repo=yukiyukiyukihiro/katana-render-validation
     validation_tip="$(git ls-remote --exit-code "https://github.com/$validation_repo.git" refs/heads/main | cut -f1)"
     [[ "$validation_tip" =~ ^[0-9a-f]{40}$ ]]
     validation_ref="github:$validation_repo#$validation_tip"
@@ -65,7 +74,7 @@ html-performance-owner-lock-check:
     reference=805d199265c015b515af11f3e5db640a59203d04
     if ! git --no-replace-objects cat-file -e "$reference^{commit}" 2>/dev/null; then
       GIT_TERMINAL_PROMPT=0 git fetch --no-tags --no-recurse-submodules --no-write-fetch-head \
-        https://github.com/HiroyukiFuruno/katana-render-runtime.git \
+        https://github.com/yukiyukiyukihiro/katana-render-runtime.git \
         "$reference:refs/katana/html-split-source" >&2
     fi
     python3 -B scripts/release/html_performance_owner_lock.py --repo "$repo"
