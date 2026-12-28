@@ -45,7 +45,7 @@ path = "tests/html_consumer.rs"
 katana-js-runtime = "0.1.3"
 katana-render-contract = "0.1.1"
 katana-render-support = "0.1.1"
-katana-svg-engine = "0.4.52"
+katana-svg-engine = "0.4.53"
 base64 = "0.23"
 cssparser = "0.38"
 cssparser-color = "0.6.0"
@@ -84,7 +84,7 @@ katana-js-runtime = { version = "0.1.3", features = ["test-support"] }
 roxmltree = "0.21.3"
 rstest = { version = "0.29.1", default-features = false }
 rustybuzz = "0.20.1"
-katana-svg-engine = { version = "0.4.52", features = ["test-support"] }
+katana-svg-engine = { version = "0.4.53", features = ["test-support"] }
 tempfile = "3.27.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))'.dev-dependencies]

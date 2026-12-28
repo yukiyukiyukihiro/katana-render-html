@@ -20,10 +20,10 @@ OWNER_ROOT = Path(__file__).resolve().parents[2]
 OWNER_WORKFLOW = OWNER_ROOT / gate.OWNER_WORKFLOW_PATH
 OWNER_WORKFLOW_SHA256 = "f0772d0779098fac0e1fdfbf5d3a3ad702690a9576bdecd6ffb2abd1b2037502"
 OWNER_ACTIONS = {
-    "html-performance-capture": "dc3654a5def98667002bc8599634749f580cd2c59366e49c11956ea2c4b04e35",
+    "html-performance-capture": "732e8d2663caeed1f2b3734234ae25068f10e13a8b43bdadb64cae26a6cdcba5",
     "html-performance-setup": "a80b17abbeac784f0796b837322ec288458db974994a996cb671f6f5fd5c6687",
     "html-release-preflight": "de926213126d95397e1f3805bbb78b5e8fbeee0e43ed59672a1527c09cd711d1",
-    "html-visual": "7f74a2aeaacb346f601b7da26f954691bbfa46beffdec1cfa72c04b79fe11e59",
+    "html-visual": "e916c53270df543ec49503d102978fc2e6ede8a852d19c9df9c3682573f7d55d",
 }
 MARKER = "<!-- krr-local-html-performance:v1 -->"
 SCHEMA = "krr-local-html-performance-v2"
