@@ -6,6 +6,7 @@ import unittest
 from contextlib import nullcontext
 from unittest.mock import patch
 
+import html_performance_fixed_preflight as preflight
 import html_performance_frozen_projection as fixed
 import produce_html_performance_evidence as producer
 import run_html_performance as runner
@@ -26,10 +27,26 @@ class FixedOperationPreflightTest(unittest.TestCase):
         self.locks = self.enterContext(patch.object(
             producer, "candidate_build_locks", return_value=nullcontext()))
         self.enterContext(patch.object(gate, "git", return_value="a" * 40))
+        self.harness = self.enterContext(patch.object(preflight, "_check_selected_harness"))
         self.read = self.enterContext(patch.object(
             producer, "load_catalog_conditions", return_value=(self.entries, {}, {}, {})))
         self.enterContext(patch.object(fixed, "load_committed_reference", return_value=self.rows))
         self.compare = self.enterContext(patch.object(fixed, "read_fixed_measurements"))
+
+    def test_harness_failure_precedes_catalog_and_build(self) -> None:
+        self.harness.side_effect = ValueError("owner harness inventory differs")
+        with self.assertRaisesRegex(ValueError, "owner harness inventory differs"):
+            runner.run_mode("produce", self.args)
+        self.harness.assert_called_once_with(runner.ROOT, "a" * 40)
+        self.read.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_explicit_parent_keeps_its_own_production_checks(self) -> None:
+        args = [*self.args, "--reference-parent-wrapper", "wrapper", "--reference-parent-wrapper-sha256", "f" * 64]
+        self.assertEqual(runner.run_mode("produce", args), 0)
+        self.harness.assert_not_called()
+        self.run.assert_called_once()
+        self.assertEqual(self.run.call_args.args[0], runner._command("produce", args))
 
     def test_mismatches_are_reported_together_before_any_build(self) -> None:
         def verify(_row: object, plan: dict[str, int]) -> None:
