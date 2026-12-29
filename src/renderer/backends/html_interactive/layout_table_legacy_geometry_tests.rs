@@ -1,3 +1,7 @@
+use crate::renderer::backends::html_interactive::parse_layout_value;
+const VIEWPORT_WIDTH: u32 = 200;
+const PIXEL_CENTER: f32 = 0.5;
+
 use super::*;
 use crate::renderer::backends::html_document::HtmlDocument;
 use crate::renderer::backends::html_interactive::layout::HtmlLayoutRenderer;
@@ -21,21 +25,33 @@ fn static_table_layout_resolves_legacy_percent_columns_and_height() -> Result<()
 }
 
 fn assert_geometry(html: &str) -> Result<f32, String> {
-    let viewport = HtmlBrowserViewport::new(200, 100, 1.0).map_err(|error| error.to_string())?;
+    let viewport =
+        HtmlBrowserViewport::new(VIEWPORT_WIDTH, 100, 1.0).map_err(|error| error.to_string())?;
     let svg = SvgRasterizeOps::with_html_font_render_scope(|| {
         StaticHtmlFragmentRenderer::render(html, viewport)
     })?;
     let document = roxmltree::Document::parse(&svg).map_err(|error| error.to_string())?;
-    let mut cells = table_geometry_cells(&document);
+    let cells = painted_cells(&document);
+    assert_track_geometry(html, viewport, &cells)
+}
+fn painted_cells<'a>(document: &'a roxmltree::Document<'a>) -> Vec<(&'a str, f32, f32, f32)> {
+    let mut cells = table_geometry_cells(document);
     cells.sort_by(|left, right| left.1.total_cmp(&right.1));
     assert_eq!(cells.len(), 2);
     assert_eq!(cells[0].0, "#ff0000");
     assert_eq!(cells[1].0, "#00ff00");
+    cells
+}
+fn assert_track_geometry(
+    html: &str,
+    viewport: HtmlBrowserViewport,
+    cells: &[(&str, f32, f32, f32)],
+) -> Result<f32, String> {
     let mut dom = HtmlDocument::parse(html);
     let nodes = dom.interactive_nodes_with_styles(&HashMap::new());
     let layout = HtmlLayoutRenderer::render(&nodes, viewport, 0.0, &HashMap::new(), None)?;
     let mut first = 0.0;
-    for (id, cell) in ["a", "b"].into_iter().zip(&cells) {
+    for (id, cell) in ["a", "b"].into_iter().zip(cells) {
         let node_id = dom.get_element_by_id(id).ok_or("missing header")?;
         let track = layout
             .element_boxes
@@ -49,8 +65,8 @@ fn assert_geometry(html: &str) -> Result<f32, String> {
             assert!((track.x - (first + 0.5)).abs() < 0.01);
             assert!((track.width - 23.875).abs() < 0.01, "{}", track.width);
         }
-        // DOM は罫線の中心まで。塗りは両端に半幅ずつ足し、画素へ丸める。
-        let x = (track.x - 0.5).round();
+        /* WHY: DOM は罫線の中心まで。塗りは両端に半幅ずつ足し、画素へ丸める。 */
+        let x = (track.x - PIXEL_CENTER).round();
         assert_eq!(cell.1, x);
         assert_eq!(cell.2, (track.x + track.width + 0.5).round() - x);
         assert!((cell.3 - 100.0).abs() < 0.01);
@@ -69,9 +85,9 @@ fn table_geometry_cells<'a>(
             let color = matches!(fill, "#ff0000" | "#00ff00").then_some(fill)?;
             Some((
                 color,
-                node.attribute("x")?.parse::<f32>().ok()?,
-                node.attribute("width")?.parse::<f32>().ok()?,
-                node.attribute("height")?.parse::<f32>().ok()?,
+                parse_layout_value::<f32>(node.attribute("x")?)?,
+                parse_layout_value::<f32>(node.attribute("width")?)?,
+                parse_layout_value::<f32>(node.attribute("height")?)?,
             ))
         })
         .collect()

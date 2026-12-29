@@ -124,7 +124,10 @@ impl HtmlInteractiveSession {
     }
 
     pub(super) fn layout(&mut self) -> Result<LayoutResult, HtmlBrowserError> {
-        self.traced_layout(self.generation + 1)
+        /* WHY: アンカーとスクロール用の事前計算でも、描画と同じ代替書体を選び一時資源を解放する。 */
+        self.font_cache
+            .clone()
+            .with_frame(|| self.traced_layout(self.generation + 1))
     }
 
     pub(super) fn validate_raster_dimensions(

@@ -57,7 +57,9 @@ class OwnerEquivalenceTest(unittest.TestCase):
         fixed_head = "805d199265c015b515af11f3e5db640a59203d04"
         old = harness_sources(old_head)
         fixed = harness_sources(fixed_head)
-        current = harness_sources("HEAD")
+        # 移管時の構成と、その後にモジュールを分割した現行の構成を別々に検証する。
+        current = harness_sources("0947d3889de7b89a807b1d78c78a4fc2d915265b")
+        split = harness_sources("HEAD")
         for path in owner._OWNER_MOVED_FILES.values():
             fixed[path] = subprocess.check_output(
                 ["git", "--no-replace-objects", "show", fixed_head + ":" + path], cwd=root
@@ -75,6 +77,27 @@ class OwnerEquivalenceTest(unittest.TestCase):
         owner.verify_owner_harness_sources(
             records(old), records(fixed), records(current), old_head, fixed_head, read
         )
+        for path, original in owner._OWNER_MOVED_FILES.items():
+            self.assertEqual(split[path], fixed[original], path)
+        split["Cargo.lock"] = current["Cargo.lock"]
+
+        def verify_split(snapshot: dict[str, bytes]) -> None:
+            owner.verify_owner_harness_sources(
+                records(old), records(fixed), records(snapshot), old_head, fixed_head,
+                lambda revision, path: snapshot[path] if revision == "HEAD" else read(revision, path),
+            )
+
+        verify_split(split)
+        projected = owner.split_records(records(fixed), fixed_head, read)
+        self.assertEqual(len(projected), 19)
+        self.assertEqual(len(set(projected) - set(fixed)), 11)
+        for path in projected:
+            with self.subTest(changed=path), self.assertRaisesRegex(ValueError, "owner harness source differs"):
+                verify_split({**split, path: split[path] + b"\n"})
+            with self.subTest(missing=path), self.assertRaisesRegex(ValueError, "owner harness inventory differs"):
+                verify_split({key: data for key, data in split.items() if key != path})
+        with self.assertRaisesRegex(ValueError, "owner harness inventory differs"):
+            verify_split({**split, equivalence.ROOT + "src/extra.rs": b""})
         missing = records(current)
         del missing["Cargo.lock"]
         with self.assertRaisesRegex(ValueError, "owner product Cargo.lock"):

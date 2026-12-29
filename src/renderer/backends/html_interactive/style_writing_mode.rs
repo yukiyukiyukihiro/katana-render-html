@@ -28,31 +28,25 @@ pub(in crate::renderer::backends::html_interactive) struct CssTextFlow {
 
 impl CssStyle {
     pub(super) fn apply_text_flow_declaration(&mut self, name: &str, value: &str) -> bool {
-        let name = normalized_property_name(name);
-        let value = value.trim().to_ascii_lowercase();
-        match name.as_ref() {
-            "text-overflow" => match value.as_str() {
-                "ellipsis" => self.text_overflow_ellipsis = true,
-                "clip" | "initial" | "unset" => self.text_overflow_ellipsis = false,
-                _ => {}
-            },
-            "writing-mode" => match value.as_str() {
-                "horizontal-tb" | "initial" => {
-                    self.text_flow.writing_mode = CssWritingMode::HorizontalTb
-                }
-                "vertical-rl" => self.text_flow.writing_mode = CssWritingMode::VerticalRl,
-                "vertical-lr" => self.text_flow.writing_mode = CssWritingMode::VerticalLr,
-                _ => {}
-            },
-            "text-orientation" => match value.as_str() {
-                "mixed" | "initial" => self.text_flow.orientation = CssTextOrientation::Mixed,
-                "upright" => self.text_flow.orientation = CssTextOrientation::Upright,
-                "sideways" => self.text_flow.orientation = CssTextOrientation::Sideways,
-                _ => {}
-            },
+        /* WHY: 全宣言がこの経路を通るため、対象のプロパティだけ値を比較する。 */
+        match normalized_property_name(name).as_ref() {
+            "text-overflow" => self.apply_text_overflow(value.trim()),
+            "writing-mode" => self.text_flow.apply_writing_mode(value.trim()),
+            "text-orientation" => self.text_flow.apply_orientation(value.trim()),
             _ => return false,
         }
         true
+    }
+
+    fn apply_text_overflow(&mut self, value: &str) {
+        if value.eq_ignore_ascii_case("ellipsis") {
+            self.text_overflow_ellipsis = true;
+        } else if ["clip", "initial", "unset"]
+            .iter()
+            .any(|s| value.eq_ignore_ascii_case(s))
+        {
+            self.text_overflow_ellipsis = false;
+        }
     }
 
     pub(super) fn apply_inherited_text_flow(
@@ -61,17 +55,39 @@ impl CssStyle {
         value: &str,
         inherited: CssTextFlow,
     ) -> bool {
-        if !matches!(
-            value.trim().to_ascii_lowercase().as_str(),
-            "inherit" | "unset"
-        ) {
+        let value = value.trim();
+        if !value.eq_ignore_ascii_case("inherit") && !value.eq_ignore_ascii_case("unset") {
             return false;
         }
-        match normalized_property_name(name).as_ref() {
-            "writing-mode" => self.text_flow.writing_mode = inherited.writing_mode,
-            "text-orientation" => self.text_flow.orientation = inherited.orientation,
-            _ => return false,
+        if name.eq_ignore_ascii_case("writing-mode") {
+            self.text_flow.writing_mode = inherited.writing_mode;
+        } else if name.eq_ignore_ascii_case("text-orientation") {
+            self.text_flow.orientation = inherited.orientation;
+        } else {
+            return false;
         }
         true
+    }
+}
+
+impl CssTextFlow {
+    fn apply_writing_mode(&mut self, value: &str) {
+        if value.eq_ignore_ascii_case("horizontal-tb") || value.eq_ignore_ascii_case("initial") {
+            self.writing_mode = CssWritingMode::HorizontalTb;
+        } else if value.eq_ignore_ascii_case("vertical-rl") {
+            self.writing_mode = CssWritingMode::VerticalRl;
+        } else if value.eq_ignore_ascii_case("vertical-lr") {
+            self.writing_mode = CssWritingMode::VerticalLr;
+        }
+    }
+
+    fn apply_orientation(&mut self, value: &str) {
+        if value.eq_ignore_ascii_case("mixed") || value.eq_ignore_ascii_case("initial") {
+            self.orientation = CssTextOrientation::Mixed;
+        } else if value.eq_ignore_ascii_case("upright") {
+            self.orientation = CssTextOrientation::Upright;
+        } else if value.eq_ignore_ascii_case("sideways") {
+            self.orientation = CssTextOrientation::Sideways;
+        }
     }
 }

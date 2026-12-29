@@ -43,7 +43,7 @@ impl CssStyle {
 
     pub(in super::super) fn line_metrics(&self, text: &str) -> Option<(f32, f32)> {
         let metrics = self.glyph_metrics(text)?;
-        // CSS 2.2 §10.8.1。代替書体だけで描く行でも、親の基準書体の上下幅を確保する。
+        /* WHY: CSS 2.2 §10.8.1。代替書体だけで描く行でも、親の基準書体の上下幅を確保する。 */
         if self.normal_line_height
             && !text.is_ascii()
             && let Some((above, below)) =
@@ -56,7 +56,7 @@ impl CssStyle {
 
     pub(in super::super) fn line_metric_style(&self, text: &str) -> HtmlFontStyle<'_> {
         let mut style = self.raster_font_style();
-        // ASCII の行は既知の Arial だけで測れる。代替が必要な行は描画と同じ候補順で測る。
+        /* WHY: ASCII の行は既知の Arial だけで測れる。代替が必要な行は描画と同じ候補順で測る。 */
         if !text.is_ascii()
             && let Some(family) = &self.font_context.control_fallback
         {
@@ -66,7 +66,7 @@ impl CssStyle {
     }
 
     pub(in super::super) fn line_baseline(&self, text: &str) -> Option<f32> {
-        // normal は実際に描画する文字列、指定行高は CSS の基準書体で決まる。
+        /* WHY: normal は実際に描画する文字列、指定行高は CSS の基準書体で決まる。 */
         if self.normal_line_height {
             return self.line_metrics(text).map(|(above, _)| above);
         }
@@ -108,7 +108,7 @@ impl CssStyle {
     }
 
     pub(super) fn resolve_control_font(&mut self, tag: Option<&str>) {
-        // 部品専用の計測候補を子要素へ継承させない。
+        /* WHY: 部品専用の計測候補を子要素へ継承させない。 */
         self.font_context.control_fallback =
             if matches!(tag, Some("button" | "input" | "select" | "textarea")) && self.uses_arial()
             {
@@ -119,7 +119,7 @@ impl CssStyle {
     }
 
     fn control_metric_fallback(&self, platform_family: &str) -> Option<Arc<str>> {
-        // 汎用書体を含む環境では描画用の候補列がすでに言語別に解決されている。
+        /* WHY: 汎用書体を含む環境では描画用の候補列がすでに言語別に解決されている。 */
         if platform_family != "Arial" {
             return None;
         }
@@ -135,7 +135,7 @@ impl CssStyle {
     }
 
     fn control_arial_family(&self) -> Option<Arc<str>> {
-        // Chrome は計算値を Arial のまま保ち、未収録の文字に言語別の代替書体を使う。
+        /* WHY: Chrome は計算値を Arial のまま保ち、未収録の文字に言語別の代替書体を使う。 */
         SvgRasterizeOps::resolve_html_font_family(
             Some("Arial, sans-serif"),
             self.effective_font_language(),

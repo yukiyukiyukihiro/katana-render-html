@@ -14,6 +14,22 @@ fn inline_badge_uses_parent_strut_and_child_padding_for_baseline() -> Result<(),
     let badge = box_for(&mut session, "badge")?;
     let next = box_for(&mut session, "next")?;
 
+    let (parent, child) = badge_styles();
+    let (parent_ascent, parent_descent) = parent.line_metrics("strut").ok_or("parent metrics")?;
+    let (child_ascent, child_descent) = child.line_metrics("Badge").ok_or("child metrics")?;
+    let expected_baseline = parent_ascent.max(4.0 + child_ascent);
+    let expected_descent = ((parent_ascent + parent_descent).round() - parent_ascent)
+        .max(4.0 + (child_ascent + child_descent).round() - child_ascent);
+    let expected_line_height = expected_baseline + expected_descent;
+
+    assert_eq!(
+        badge.y,
+        container.y + expected_baseline - (4.0 + child_ascent)
+    );
+    assert_eq!(next.y, container.y + expected_line_height);
+    Ok(())
+}
+fn badge_styles() -> (super::CssStyle, super::CssStyle) {
     let parent = super::CssStyle::from_element(
         "div",
         &[(
@@ -31,17 +47,5 @@ fn inline_badge_uses_parent_strut_and_child_padding_for_baseline() -> Result<(),
         )],
         &parent,
     );
-    let (parent_ascent, parent_descent) = parent.line_metrics("strut").ok_or("parent metrics")?;
-    let (child_ascent, child_descent) = child.line_metrics("Badge").ok_or("child metrics")?;
-    let expected_baseline = parent_ascent.max(4.0 + child_ascent);
-    let expected_descent = ((parent_ascent + parent_descent).round() - parent_ascent)
-        .max(4.0 + (child_ascent + child_descent).round() - child_ascent);
-    let expected_line_height = expected_baseline + expected_descent;
-
-    assert_eq!(
-        badge.y,
-        container.y + expected_baseline - (4.0 + child_ascent)
-    );
-    assert_eq!(next.y, container.y + expected_line_height);
-    Ok(())
+    (parent, child)
 }

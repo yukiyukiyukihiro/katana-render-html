@@ -140,6 +140,10 @@ fn media_query_matches_the_logical_viewport_width() {
     assert!(media_query_matches("screen and (min-width: 600px)", 800.0));
     assert!(!media_query_matches("screen and (max-width: 600px)", 800.0));
     assert!(!media_query_matches("print", 800.0));
+    assert!(!media_query_matches(
+        "screen and (min-width: badpx) and (max-width: 600px)",
+        800.0
+    ));
 }
 
 #[test]

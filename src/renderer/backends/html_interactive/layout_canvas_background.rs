@@ -39,7 +39,7 @@ impl CanvasBackground {
     }
 
     pub(super) fn paint_gradient(self, renderer: &mut HtmlLayoutRenderer, mut canvas: CssStyle) {
-        // CSS Backgrounds 3 §2.11。body から伝播しても配置基準は html の padding box。
+        /* WHY: CSS Backgrounds 3 §2.11。body から伝播しても配置基準は html の padding box。 */
         let Some(root) = renderer
             .ownership
             .element_box_indices
@@ -61,6 +61,18 @@ impl CanvasBackground {
         let x = TileAxis::new(area.x - renderer.scroll_x, area.width, width);
         let y = TileAxis::new(area.y - renderer.scroll_y, area.height, height);
         canvas.background = Some(self.fill);
+        let paint = Self::gradient_tiles(renderer, &canvas, x, y);
+        renderer
+            .svg
+            .insert_str(renderer.document_paint_start, &paint);
+        renderer.document_paint_start += paint.len();
+    }
+    fn gradient_tiles(
+        renderer: &mut HtmlLayoutRenderer,
+        canvas: &CssStyle,
+        x: TileAxis,
+        y: TileAxis,
+    ) -> String {
         let mut paint = String::new();
         for left in x.origins() {
             for top in y.origins() {
@@ -68,9 +80,9 @@ impl CanvasBackground {
                     renderer.next_gradient_id,
                     left,
                     top,
-                    area.width,
-                    area.height,
-                    &canvas,
+                    x.size,
+                    y.size,
+                    canvas,
                 ));
                 renderer.next_gradient_id += 1;
             }
@@ -78,15 +90,12 @@ impl CanvasBackground {
         if x.repeat || y.repeat {
             paint = x.pattern(&y, &paint);
         }
-        renderer
-            .svg
-            .insert_str(renderer.document_paint_start, &paint);
-        renderer.document_paint_start += paint.len();
+        paint
     }
 }
 
-// 短い軸は pattern で反復し、長い軸は画面に交差する最大2枚だけを描く。
-// 文書全長にわたる中間画像と極小サイズでの大量な要素生成を避ける。
+/* WHY: 短い軸は pattern で反復し、長い軸は画面に交差する最大2枚だけを描く。 */
+/* WHY: 文書全長にわたる中間画像と極小サイズでの大量な要素生成を避ける。 */
 struct TileAxis {
     offset: f32,
     size: f32,

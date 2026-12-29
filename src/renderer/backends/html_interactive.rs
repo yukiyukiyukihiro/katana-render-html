@@ -73,6 +73,24 @@ fn runtime_failure(error: impl ToString) -> HtmlBrowserError {
     }
 }
 
+/* WHY: HTML属性とCSSの無効値は宣言を無視する。既定値に置き換えると継承を壊す。 */
+fn parse_layout_value<T: std::str::FromStr>(text: &str) -> Option<T>
+where
+    T::Err: std::fmt::Debug,
+{
+    match text.parse() {
+        Ok(value) => Some(value),
+        Err(error) => {
+            tracing::trace!(
+                ?error,
+                value_type = std::any::type_name::<T>(),
+                "invalid layout value"
+            );
+            None
+        }
+    }
+}
+
 #[cfg(test)]
 mod runtime_failure_tests {
     use super::runtime_failure;

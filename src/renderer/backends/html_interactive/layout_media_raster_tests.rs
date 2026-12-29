@@ -1,3 +1,7 @@
+const AVAILABLE_WIDTH: f32 = 200.0;
+const SCALED_HEIGHT: f32 = 50.0;
+const EXPLICIT_HEIGHT: f32 = 40.0;
+
 use super::{CssStyle, gif_dimensions, inline_image_dimensions};
 use base64::Engine as _;
 
@@ -12,6 +16,8 @@ fn gif_canvas_uses_little_endian_dimensions_and_rejects_invalid_headers() {
     for signature in [b"GIF87a", b"GIF89a"] {
         let header = [signature.as_slice(), &[7, 1, 5, 2, 0, 0]].concat();
         assert_eq!(gif_dimensions(&encode(&header)), Some((263.0, 517.0)));
+        assert_eq!(gif_dimensions(&encode(&header[..10])), Some((263.0, 517.0)));
+        assert_eq!(gif_dimensions(&encode(&header[..9])), None);
     }
     for invalid in [
         b"GIF".as_slice(),
@@ -77,17 +83,17 @@ fn assert_dimensions(label: &str, data: &[u8]) {
     let payload = base64::engine::general_purpose::STANDARD.encode(data);
     let source = format!("data:image/{label};base64,{payload}");
     for (css, expected) in [
-        ("", (200.0, 100.0)),
-        ("width:50%", (100.0, 50.0)),
-        ("height:50px", (100.0, 50.0)),
-        ("width:100px;height:40px", (100.0, 40.0)),
+        ("", (AVAILABLE_WIDTH, 100.0)),
+        ("width:50%", (100.0, SCALED_HEIGHT)),
+        ("height:50px", (100.0, SCALED_HEIGHT)),
+        ("width:100px;height:40px", (100.0, EXPLICIT_HEIGHT)),
     ] {
         let style = CssStyle::from_element(
             "img",
             &[("style".into(), css.into())],
             &CssStyle::browser_default(),
         );
-        let geometry = super::image_geometry(&source, 200.0, &style);
+        let geometry = super::image_geometry(&source, AVAILABLE_WIDTH, &style);
         assert!(geometry.has_natural_size, "{label} {css}");
         assert_eq!(geometry.size, expected, "{label} {css}");
     }

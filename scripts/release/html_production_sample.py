@@ -90,6 +90,6 @@ def collect_worker_sample(
             preserve_failure()
             if record.get("reason") == "host load observation unavailable":
                 raise WorkerHostLoadExhausted("host CPU observation remained unavailable after three attempts")
-            raise WorkerHostLoadExhausted("host load remained above limit after three attempts")
+            raise WorkerHostLoadExhausted("host load remained above limit after three attempts", busy=True)
     preserve_failure()
     raise ValueError("worker attempt loop ended without a sample")

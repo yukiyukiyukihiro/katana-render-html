@@ -23,6 +23,55 @@ fn centered_label() -> &'static str {
     r#"<svg width="90" height="80"><switch><foreignObject width="100%" height="100%"><div style="display:flex;align-items:unsafe center; height:1px;padding-top:35px"><div style="font-size:0"><div style="display:inline-block;font-size:12px;font-family:Helvetica;line-height:1.2">A &amp; B<br>C</div></div></div></foreignObject><text x="45" y="32" text-anchor="middle" font-family="Helvetica" font-size="12px"><tspan x="45" y="32">A &amp; B</tspan><tspan x="45" y="46">C</tspan></text></switch></svg>"#
 }
 
+const UNSUPPORTED_FLEX_LABEL_VARIANTS: &[(&str, &str)] = &[
+    (r#"<text x="45" y="32""#, r#"<text x="45" y="33""#),
+    ("<switch>", "<switch><!-- layout -->"),
+    ("<tspan ", "label<tspan "),
+    ("middle", "start"),
+    ("35px", "2em"),
+    ("1.2", "NaN"),
+    ("1.2", "-1"),
+    ("1.2", "1.5"),
+    ("1.2", "1.2;line-height:1.1"),
+    ("font-size:12px", "font-size:1em"),
+    ("<br>", "<span>extra</span>"),
+    ("<br>", "<br><span>C</span>"),
+    ("<text ", "<text style=\"transform:translateY(1px)\" "),
+    ("<text ", "<text systemLanguage=\"fr\" "),
+    ("<text ", "<text rotate=\"2\" "),
+    ("<foreignObject ", "<foreignObject dx=\"1\" "),
+    ("<foreignObject ", "<foreignObject systemLanguage=\"en\" "),
+    ("<tspan ", "<tspan font-size=\"20px\" "),
+    (
+        "<div style=\"font-size:0\">",
+        "<div style=\"font-size:0\"><!--layout-->",
+    ),
+    (
+        "<div style=\"font-size:0\">",
+        "<div style=\"font-size:0\">wrong",
+    ),
+    ("y=\"32\"", "y=\"32.5\""),
+    ("A &amp; B<br>", "<em>A</em><br>"),
+    ("A &amp; B<br>", "different<br>"),
+    ("unsafe center", "start"),
+    ("1.2", "normal"),
+    ("<tspan", "<tspan dy=\"2\""),
+    ("<br>", "<br><br>"),
+    (
+        "<foreignObject",
+        "<foreignObject requiredExtensions=\"unsupported\"",
+    ),
+    ("padding-top:35px", "padding-top:55px"),
+    ("padding-top:35px", "padding-top:badpx"),
+    ("height:1px", "height:badpx"),
+    (r#"y="32""#, r#"y="bad""#),
+    ("<text x=\"45\"", "<text x=\"41\""),
+    (
+        "<div style=\"display:flex",
+        "<div style=\"transform:translateY(2px);display:flex",
+    ),
+];
+
 #[test]
 fn centered_flex_label_rounds_after_accumulating_fractional_leading() -> Result<(), String> {
     with_projected_markup(centered_label(), |markup| {
@@ -34,59 +83,17 @@ fn centered_flex_label_rounds_after_accumulating_fractional_leading() -> Result<
 
 #[test]
 fn unsupported_flex_label_preserves_author_coordinates() -> Result<(), String> {
-    [
-        ("<switch>", "<switch><!-- layout -->"),
-        ("<tspan ", "label<tspan "),
-        ("middle", "start"),
-        ("35px", "2em"),
-        ("1.2", "NaN"),
-        ("1.2", "-1"),
-        ("1.2", "1.5"),
-        ("1.2", "1.2;line-height:1.1"),
-        ("font-size:12px", "font-size:1em"),
-        ("<br>", "<span>extra</span>"),
-        ("<br>", "<br><span>C</span>"),
-        ("<text ", "<text style=\"transform:translateY(1px)\" "),
-        ("<text ", "<text systemLanguage=\"fr\" "),
-        ("<text ", "<text rotate=\"2\" "),
-        ("<foreignObject ", "<foreignObject dx=\"1\" "),
-        ("<foreignObject ", "<foreignObject systemLanguage=\"en\" "),
-        ("<tspan ", "<tspan font-size=\"20px\" "),
-        (
-            "<div style=\"font-size:0\">",
-            "<div style=\"font-size:0\"><!--layout-->",
-        ),
-        (
-            "<div style=\"font-size:0\">",
-            "<div style=\"font-size:0\">wrong",
-        ),
-        ("y=\"32\"", "y=\"32.5\""),
-        ("A &amp; B<br>", "<em>A</em><br>"),
-        ("A &amp; B<br>", "different<br>"),
-        ("unsafe center", "start"),
-        ("1.2", "normal"),
-        ("<tspan", "<tspan dy=\"2\""),
-        ("<br>", "<br><br>"),
-        (
-            "<foreignObject",
-            "<foreignObject requiredExtensions=\"unsupported\"",
-        ),
-        ("padding-top:35px", "padding-top:55px"),
-        ("<text x=\"45\"", "<text x=\"41\""),
-        (
-            "<div style=\"display:flex",
-            "<div style=\"transform:translateY(2px);display:flex",
-        ),
-    ]
-    .into_iter()
-    .try_for_each(|(from, to)| {
-        let input = centered_label().replace(from, to);
-        assert_ne!(input, centered_label());
-        with_projected_markup(&input, |markup| {
-            assert!(markup.contains(r#"y="46">C</tspan>"#), "{from}");
-            Ok(())
+    UNSUPPORTED_FLEX_LABEL_VARIANTS
+        .iter()
+        .copied()
+        .try_for_each(|(from, to)| {
+            let input = centered_label().replace(from, to);
+            assert_ne!(input, centered_label());
+            with_projected_markup(&input, |markup| {
+                assert!(markup.contains(r#"y="46">C</tspan>"#), "{from}");
+                Ok(())
+            })
         })
-    })
 }
 
 #[test]

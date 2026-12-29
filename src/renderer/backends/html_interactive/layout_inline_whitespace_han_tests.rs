@@ -1,4 +1,5 @@
-use super::{VIEWPORT_WIDTH, probe_parts, render_probe, svg_attribute, svg_text_element};
+use super::parsed_probe::{svg_attribute, svg_text_element};
+use super::{VIEWPORT_WIDTH, probe_parts, render_probe};
 
 const FONT_STYLE: &str = "font-family:'Hiragino Sans';font-size:16px;line-height:24px";
 const CHROME_HALF_ADVANCE: f32 = 8.0;

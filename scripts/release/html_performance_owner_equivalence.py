@@ -22,6 +22,7 @@ from html_performance_harness_equivalence import (
     _replace_once,
     verify_harness_sources,
 )
+from html_performance_owner_modules import split_records
 
 _KRR_EXAMPLES = "crates/katana-render-runtime/examples/"
 _OWNER_MOVED_FILES = {
@@ -82,6 +83,8 @@ def verify_owner_harness_sources(old: Records, fixed: Records, current: Records,
     verify_harness_sources(old, fixed, old_head, fixed_read)
     before = {p: v for p, v in fixed.items() if p.startswith(ROOT) and p != LOCK}
     after = {p: v for p, v in current.items() if p.startswith(ROOT) and p != LOCK}
+    if set(after) - set(before) != set(_OWNER_MOVED_FILES):
+        before.update(split_records(fixed, fixed_head, read))
     removed = set(before) - set(after)
     additions = set(after) - set(before)
     if removed != {PROBE, PROBE_TEST} or additions != set(_OWNER_MOVED_FILES):

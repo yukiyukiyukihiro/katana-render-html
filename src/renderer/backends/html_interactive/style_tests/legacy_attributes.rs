@@ -1,3 +1,5 @@
+const AVAILABLE_WIDTH: f32 = 1_000.0;
+
 use super::{CssStyle, CssTextAlign, CssVerticalAlign};
 
 #[test]
@@ -74,8 +76,8 @@ fn assert_legacy_cell_style(inherited: &CssStyle) {
         ],
         inherited,
     );
-    // HTML のセル幅は内容に適用され、既定の左右1pxの余白が外寸に加算される。
-    let outer = cell.explicit_width(1_000.0);
+    /* WHY: HTML のセル幅は内容に適用され、既定の左右1pxの余白が外寸に加算される。 */
+    let outer = cell.explicit_width(AVAILABLE_WIDTH);
     assert_eq!(outer, Some(42.0));
     assert_eq!(outer.map(|width| cell.content_width(width)), Some(40.0));
     assert_eq!(cell.children_height(), Some(20.0));

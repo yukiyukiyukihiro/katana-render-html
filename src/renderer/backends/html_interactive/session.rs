@@ -52,6 +52,7 @@ pub(in crate::renderer::backends) struct HtmlInteractiveSessionState {
     pub(super) dirty_inputs: HashSet<u64>,
     pub(super) scroll_geometry: HtmlInteractiveScrollGeometry,
     pub(super) resize_anchor: Option<String>,
+    pub(super) published_anchors: HashMap<String, f32>,
     pub(super) pending_navigation: Option<HtmlBrowserNavigationEvent>,
 }
 

@@ -10,19 +10,17 @@ use super::super::{Node, NodeData, RcDom, SerializableHandle};
 use super::{FailingSerializer, SerializerFailure, assert_panics, element, text};
 
 #[test]
-fn serialization_covers_include_node_and_processing_instruction() {
+fn serialization_covers_include_node_and_processing_instruction() -> io::Result<()> {
     let dom = RcDom::default();
     let container = element("div");
     append_serializable_children(&dom, &container);
     let output = serialize_node(container, TraversalScope::IncludeNode);
-    assert!(output.is_ok());
-    let Ok(output) = output else {
-        return;
-    };
+    let output = output?;
     assert!(output.contains("<!--comment-->"));
     assert!(output.contains("<?target data>"));
     assert_html_serializer_writer_failures();
     assert_serializer_failures();
+    Ok(())
 }
 
 fn append_serializable_children(dom: &RcDom, container: &super::super::Handle) {
@@ -171,49 +169,8 @@ fn document_with_child() -> super::super::Handle {
     document
 }
 
-#[test]
-fn html5ever_parsing_and_serialization_cover_all_serializable_node_kinds() {
-    let dom = html5ever::parse_document(RcDom::default(), Default::default()).one(
-        "<!doctype html><!--comment--><html><body><p id=message>Hello</p></body></html>"
-            .to_string(),
-    );
-    dom.parse_error("synthetic parse error".into());
-
-    let output = serialize_node(dom.document.clone(), TraversalScope::ChildrenOnly(None));
-    assert!(output.is_ok());
-    let Ok(output) = output else {
-        return;
-    };
-    assert!(output.contains("<!DOCTYPE html>"));
-    assert!(output.contains("<!--comment-->"));
-    assert!(output.contains("<p id=\"message\">Hello</p>"));
-    assert_eq!(dom.errors.borrow().as_slice(), ["synthetic parse error"]);
-}
-
-#[test]
-fn serialization_preserves_nested_template_contents_and_escaping() -> io::Result<()> {
-    let dom = html5ever::parse_document(RcDom::default(), Default::default()).one(
-        "<div data-note='outside &amp; \"quoted\"'>ordinary &amp; text<template><section data-note='inner &amp; \"quoted\"'>nested &amp; text<template><span>deep &amp; text</span></template></section></template></div>".to_string(),
-    );
-
-    let html = dom.document.children.borrow()[0].clone();
-    let body = html.children.borrow()[1].clone();
-    let container = body.children.borrow()[0].clone();
-    let template = container.children.borrow()[1].clone();
-    let output = serialize_node(dom.document.clone(), TraversalScope::ChildrenOnly(None))?;
-    let template_contents = serialize_node(template, TraversalScope::ChildrenOnly(None))?;
-
-    assert!(output.contains(r#"data-note="outside &amp; &quot;quoted&quot;""#));
-    assert!(output.contains("ordinary &amp; text"));
-    assert!(output.contains(r#"<template><section data-note="inner &amp; &quot;quoted&quot;""#));
-    assert!(output.contains("nested &amp; text<template><span>deep &amp; text</span></template>"));
-    assert!(template_contents.contains(r#"<section data-note="inner &amp; &quot;quoted&quot;""#));
-    assert!(
-        template_contents
-            .contains("nested &amp; text<template><span>deep &amp; text</span></template>")
-    );
-    Ok(())
-}
+#[path = "serialize_roundtrip_tests.rs"]
+mod roundtrip;
 
 fn serialize_node(
     node: super::super::Handle,

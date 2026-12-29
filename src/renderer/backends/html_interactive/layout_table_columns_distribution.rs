@@ -151,16 +151,14 @@ fn resolve_column_width(
     flexible_target: f32,
     intrinsic_flexible: f32,
 ) -> f32 {
-    width.map_or_else(
-        || {
-            if intrinsic_flexible > 0.0 {
-                flexible_target * minimum / intrinsic_flexible
-            } else {
-                flexible_target / flexible as f32
-            }
-        },
-        |specified_width| specified_width.max(minimum),
-    )
+    if let Some(specified) = width {
+        return specified.max(minimum);
+    }
+    if intrinsic_flexible > 0.0 {
+        flexible_target * minimum / intrinsic_flexible
+    } else {
+        flexible_target / flexible as f32
+    }
 }
 
 pub(super) fn distribute_span_requirement(

@@ -18,6 +18,14 @@ mod cached {
 
     type CompiledScript<'s> = (v8::Local<'s, v8::Script>, bool);
 
+    /* WHY: 同梱ソースは全セッションの寿命を超えて不変なので、各isolateでの再コピーを避ける。 */
+    fn bootstrap_source<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+    ) -> Result<v8::Local<'s, v8::String>, HtmlRuntimeError> {
+        let utf16 = SOURCE_UTF16.get_or_init(|| DOM_BOOTSTRAP.encode_utf16().collect());
+        JsRuntime::static_utf16_source(scope, utf16).ok_or_else(evaluation::source_allocation_error)
+    }
+
     struct CompatibleCache(&'static [u8]);
 
     impl CompatibleCache {
@@ -38,14 +46,11 @@ mod cached {
             &self,
             scope: &mut v8::PinScope<'s, '_>,
         ) -> Result<Option<CompiledScript<'s>>, HtmlRuntimeError> {
-            // 固定のスクリプトを開くたびにUTF-8から変換する必要はない。
-            let source_utf16 = SOURCE_UTF16.get_or_init(|| DOM_BOOTSTRAP.encode_utf16().collect());
-            let source = v8::String::new_from_two_byte(scope, source_utf16, Default::default())
-                .ok_or_else(evaluation::source_allocation_error)?;
+            let source = bootstrap_source(scope)?;
             let name = v8::String::new(scope, super::NAME)
                 .ok_or_else(evaluation::filename_allocation_error)?;
-            // SAFETY: このキャッシュは同梱DOMソースと同じoriginで生成した配布物。
-            // ソースのSHAと初期化済みV8の互換タグが一致する場合に限り読み込む。
+            /* SAFETY: このキャッシュは同梱DOMソースと同じoriginで生成した配布物。
+             * ソースのSHAと初期化済みV8の互換タグが一致する場合に限り読み込む。 */
             Ok(unsafe { JsRuntime::compile_with_trusted_cache(scope, source, name, self.0) })
         }
     }
@@ -62,6 +67,20 @@ mod cached {
             evaluation::run_unbounded(scope, script).map(|_| ())
         })();
         Some(budget.finish().and(result))
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn bootstrap_source_preserves_the_original_utf16_across_isolates() {
+        JsRuntime::initialize();
+        for _ in 0..2 {
+            JsRuntime::with_context(|scope| {
+                let Ok(source) = bootstrap_source(scope) else {
+                    panic!("bundled DOM source unavailable");
+                };
+                assert_eq!(source.to_rust_string_lossy(scope), DOM_BOOTSTRAP);
+            });
+        }
     }
 
     #[cfg(test)]

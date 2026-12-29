@@ -1,12 +1,39 @@
 from __future__ import annotations
 
+import json
 import os
+import shutil
+from pathlib import Path
+from unittest.mock import patch
 
 import verify_html_performance_evidence as gate
 from html_measurement_fixture_guard import GuardFixture
+from html_verify_capacity import validate_guarded_build_argv
+from initialize_ci_capacity_state import write_html_performance_binding
+from cargo_capacity_guard_initialization import initialize
 
 
 class ProtectedRegistryTest(GuardFixture):
+    def test_managed_binding_covers_build_and_retained_reports(self) -> None:
+        policy = Path("scripts/build/capacity-reference.json")
+        shutil.copyfile(Path(__file__).resolve().parents[2] / policy, self.root / policy)
+        initialize(str(self.root), repository_reference=True)
+        report = self.root / "tmp/html-interaction-suite/krr.json"
+        report.parent.mkdir()
+        report.write_text("{}")
+        retained = self.root / "ref-0"
+        self.environment["CARGO_CAPACITY_PROTECTED_REFS"] = json.dumps([str(retained), str(report)])
+        with patch.dict(os.environ, self.environment):
+            digest = write_html_performance_binding(str(self.root), report)
+        self.document = self.root / "tmp/html-performance-capacity/binding.json"
+        self.assertEqual(gate.sha256(self.document), digest)
+        binding = self.binding()
+        self.invoke()
+        (build,) = (argv for argv in self.commands if "--message-format=json" in argv)
+        validate_guarded_build_argv(build, self.root, self.harness, self.cargo, "baseline",
+                                    binding.state, binding.state_sha256, binding.references)
+        self.assertEqual(binding.references, (str(report), str(retained)))
+
     def test_current_registry_accepts_pinned_positive_counts_and_rejects_invalid_identities(self) -> None:
         additional_references = [self.extra_reference]
         for index in range(41, 44):

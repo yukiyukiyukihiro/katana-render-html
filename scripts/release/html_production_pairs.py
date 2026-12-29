@@ -67,56 +67,58 @@ def _collect_condition_worker_pairs(
                  "partial worker pairs require a fixed reference")
     gate.require(resumed_pairs is None or set(resumed_pairs) <= set(range(5)),
                  "resumed worker pair outside condition")
-    for pair in range(5):
-        _require_batch_budget(batch_deadline)
-        if resumed_pairs is not None and pair in resumed_pairs:
-            resumed = resumed_pairs[pair]
-            order.append(resumed.order)
-            reports.append(resumed.report_path)
-            report_pins.append(resumed.report)
-            worker_attempt_pins.extend(resumed.attempts)
-            actual_phase_records += len(gate.PHASES) * 5
-            if on_completed_pair is not None:
-                on_completed_pair(resumed)
-            continue
-        execution_order = (("candidate",) if frozen_reference_candidate else
-                           ("baseline", "candidate") if pair % 2 == 0 else ("candidate", "baseline"))
-        for arm in execution_order:
+    with observation_windows(overlap_observations and frozen_reference_candidate, pairs=5) as windows:
+        for pair in range(5):
             _require_batch_budget(batch_deadline)
-            binary = binaries[arm]
-            report_path = folder / "reports" / f"{arm}-{pair}.json"
-            raw_arm = ("candidate" if same_binary_control else gate.baseline_arm_id(expected)) \
-                if arm == "baseline" else arm
-            if _baseline_slot_is_missing(arm, baseline_failure):
-                missing_failure: gate.JsonObject = {"status": "missing",
-                    "reason": "baseline skipped after known fragment refusal",
-                    "afterFailure": baseline_failure}
-                failures.append(missing_failure)
-                report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport,
-                                              [], missing_failure)
-                report_pin = write(report_path, report)
-                report_pins.append(report_pin)
-                reports.append(report_path)
-                order.append({"arm": arm, "pair_index": pair, "executable": str(binary),
-                    "executable_sha256": arms[raw_arm]["binary_sha256"],
-                    "output": str(report_path), "load_ratio_before": None,
-                    "load_ratio_after": None, "workerLoads": [], "workerAttempts": [],
-                    "status": "missing", "failure": missing_failure})
+            if resumed_pairs is not None and pair in resumed_pairs:
+                resumed = resumed_pairs[pair]
+                order.append(resumed.order)
+                reports.append(resumed.report_path)
+                report_pins.append(resumed.report)
+                worker_attempt_pins.extend(resumed.attempts)
+                actual_phase_records += len(gate.PHASES) * 5
+                if on_completed_pair is not None:
+                    on_completed_pair(resumed)
                 continue
-            provenance = expected["provenance"]
-            environment = _performance_worker_environment(
-                provenance["rustc"], provenance["cargo"],
-                environment_sha, lock, snapshot)
-            failed_attempts: list[gate.JsonObject] = []
-            reusing_prefix = resumed_incomplete is not None and resumed_incomplete.order["pair_index"] == pair
-            if reusing_prefix and resumed_incomplete is not None:
-                prefix = restore_worker_prefix(resumed_incomplete, arm, binary, arms[raw_arm]["binary_sha256"])
-                worker_attempt_pins.extend(prefix.attempt_pins())
-            else:
-                prefix = WorkerPrefix(report_path, [], [], [])
-            worker_output, samples, loads, worker_attempts = prefix
-            try:
-                with observation_windows(overlap_observations and frozen_reference_candidate) as windows:
+            execution_order = (("candidate",) if frozen_reference_candidate else
+                               ("baseline", "candidate") if pair % 2 == 0 else ("candidate", "baseline"))
+            for arm in execution_order:
+                _require_batch_budget(batch_deadline)
+                binary = binaries[arm]
+                report_path = folder / "reports" / f"{arm}-{pair}.json"
+                raw_arm = ("candidate" if same_binary_control else gate.baseline_arm_id(expected)) \
+                    if arm == "baseline" else arm
+                if _baseline_slot_is_missing(arm, baseline_failure):
+                    missing_failure: gate.JsonObject = {"status": "missing",
+                        "reason": "baseline skipped after known fragment refusal",
+                        "afterFailure": baseline_failure}
+                    failures.append(missing_failure)
+                    report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport,
+                                                  [], missing_failure)
+                    report_pin = write(report_path, report)
+                    report_pins.append(report_pin)
+                    reports.append(report_path)
+                    order.append({"arm": arm, "pair_index": pair, "executable": str(binary),
+                        "executable_sha256": arms[raw_arm]["binary_sha256"],
+                        "output": str(report_path), "load_ratio_before": None,
+                        "load_ratio_after": None, "workerLoads": [], "workerAttempts": [],
+                        "status": "missing", "failure": missing_failure})
+                    continue
+                provenance = expected["provenance"]
+                environment = _performance_worker_environment(
+                    provenance["rustc"], provenance["cargo"],
+                    environment_sha, lock, snapshot)
+                failed_attempts: list[gate.JsonObject] = []
+                reusing_prefix = resumed_incomplete is not None and resumed_incomplete.order["pair_index"] == pair
+                if reusing_prefix and resumed_incomplete is not None:
+                    prefix = restore_worker_prefix(resumed_incomplete, arm, binary, arms[raw_arm]["binary_sha256"])
+                    worker_attempt_pins.extend(prefix.attempt_pins())
+                else:
+                    prefix = WorkerPrefix(report_path, [], [], [])
+                worker_output, samples, loads, worker_attempts = prefix
+                try:
+                    if windows is not None:
+                        windows.select_pair(pair)
                     for sample in range(len(samples), 5):
                         payload, sample_load, sample_attempts = collect_worker_sample(
                             builds[arm], sample, fixture, worker_output, plan_path, width, height,
@@ -130,65 +132,65 @@ def _collect_condition_worker_pairs(
                         worker_attempts.extend(sample_attempts)
                         worker_attempt_pins.extend(
                             cast(FilePin, attempt["attemptRecord"]) for attempt in sample_attempts)
-            except BaseException as error:
-                if (on_incomplete_pair is not None and samples
-                        and isinstance(error, (BatchBudgetExhausted, WorkerHostLoadExhausted))):
-                    report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport, samples, None)
-                    on_incomplete_pair(prefix.save(
-                        folder, arm, pair, binary, arms[raw_arm]["binary_sha256"], report,
-                    ))
-                if not _worker_failure_can_continue(arm, failed_attempts, error, expected):
-                    raise
-                _append_worker_attempt_pins(worker_attempt_pins, failed_attempts)
-                failed_record = failed_attempts[-1]
-                condition = gate._object(expected.get("catalogCondition"),
-                                         "non-comparable catalog condition")
-                condition_id = gate._text(condition.get("condition_id"),
-                                          "non-comparable condition id")
-                fragment = gate.non_comparable_baseline_fragment(expected)
-                gate.require(fragment is not None,
-                             "known baseline fragment refusal lost its condition binding")
-                worker_attempts.extend(failed_attempts)
-                failure_load = {"before": failed_record["loadRatioBefore"],
-                                "after": failed_record["loadRatioAfter"]}
-                failure: gate.JsonObject = {"status": "nonComparable",
-                    "reason": "known baseline fragment navigation refusal",
-                    "conditionId": condition_id, "fragment": fragment,
-                    "sample": failed_record["sample"], "attempt": failed_record["attempt"],
-                    "actualExit": failed_record["actualExit"],
-                    "errorType": type(error).__name__}
-                failures.append(failure)
-                baseline_failure = failure
-                actual_phase_records += len(gate.PHASES) * len(samples)
+                except BaseException as error:
+                    if (on_incomplete_pair is not None and samples
+                            and isinstance(error, (BatchBudgetExhausted, WorkerHostLoadExhausted))):
+                        report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport, samples, None)
+                        on_incomplete_pair(prefix.save(
+                            folder, arm, pair, binary, arms[raw_arm]["binary_sha256"], report,
+                        ))
+                    if not _worker_failure_can_continue(arm, failed_attempts, error, expected):
+                        raise
+                    _append_worker_attempt_pins(worker_attempt_pins, failed_attempts)
+                    failed_record = failed_attempts[-1]
+                    condition = gate._object(expected.get("catalogCondition"),
+                                             "non-comparable catalog condition")
+                    condition_id = gate._text(condition.get("condition_id"),
+                                              "non-comparable condition id")
+                    fragment = gate.non_comparable_baseline_fragment(expected)
+                    gate.require(fragment is not None,
+                                 "known baseline fragment refusal lost its condition binding")
+                    worker_attempts.extend(failed_attempts)
+                    failure_load = {"before": failed_record["loadRatioBefore"],
+                                    "after": failed_record["loadRatioAfter"]}
+                    failure: gate.JsonObject = {"status": "nonComparable",
+                        "reason": "known baseline fragment navigation refusal",
+                        "conditionId": condition_id, "fragment": fragment,
+                        "sample": failed_record["sample"], "attempt": failed_record["attempt"],
+                        "actualExit": failed_record["actualExit"],
+                        "errorType": type(error).__name__}
+                    failures.append(failure)
+                    baseline_failure = failure
+                    actual_phase_records += len(gate.PHASES) * len(samples)
+                    report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport,
+                                                  samples, failure)
+                    report_pin = write(report_path, report)
+                    report_pins.append(report_pin)
+                    reports.append(report_path)
+                    order.append({"arm": arm, "pair_index": pair, "executable": str(binary),
+                        "executable_sha256": arms[raw_arm]["binary_sha256"],
+                        "output": str(report_path),
+                        "load_ratio_before": failed_record["loadRatioBefore"],
+                        "load_ratio_after": failed_record["loadRatioAfter"],
+                        "workerLoads": loads, "failedWorkerLoads": [failure_load],
+                        "workerAttempts": worker_attempts,
+                        "status": "nonComparable", "failure": failure})
+                    continue
                 report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport,
-                                              samples, failure)
-                report_pin = write(report_path, report)
+                                              samples, None)
+                report_pin = write_exclusive(report_path, report) if reusing_prefix else write(report_path, report)
                 report_pins.append(report_pin)
                 reports.append(report_path)
+                actual_phase_records += len(gate.PHASES) * len(samples)
                 order.append({"arm": arm, "pair_index": pair, "executable": str(binary),
                     "executable_sha256": arms[raw_arm]["binary_sha256"],
-                    "output": str(report_path),
-                    "load_ratio_before": failed_record["loadRatioBefore"],
-                    "load_ratio_after": failed_record["loadRatioAfter"],
-                    "workerLoads": loads, "failedWorkerLoads": [failure_load],
-                    "workerAttempts": worker_attempts,
-                    "status": "nonComparable", "failure": failure})
-                continue
-            report = _build_worker_report(expected, row, arms, raw_arm, pair, viewport,
-                                          samples, None)
-            report_pin = write_exclusive(report_path, report) if reusing_prefix else write(report_path, report)
-            report_pins.append(report_pin)
-            reports.append(report_path)
-            actual_phase_records += len(gate.PHASES) * len(samples)
-            order.append({"arm": arm, "pair_index": pair, "executable": str(binary),
-                "executable_sha256": arms[raw_arm]["binary_sha256"],
-                "output": str(report_path), "load_ratio_before": max(x["before"] for x in loads),
-                "load_ratio_after": max(x["after"] for x in loads),
-                "workerLoads": loads, "workerAttempts": worker_attempts})
-            if worker_output != report_path:
-                order[-1]["workerOutput"] = str(worker_output)
-            if on_completed_pair is not None:
-                pins = tuple(cast(FilePin, attempt["attemptRecord"]) for attempt in worker_attempts)
-                on_completed_pair(CompletedWorkerPair(order[-1], report_pin, report_path, pins))
+                    "output": str(report_path), "load_ratio_before": max(x["before"] for x in loads),
+                    "load_ratio_after": max(x["after"] for x in loads),
+                    "workerLoads": loads, "workerAttempts": worker_attempts})
+                if worker_output != report_path:
+                    order[-1]["workerOutput"] = str(worker_output)
+                if on_completed_pair is not None:
+                    pins = tuple(cast(FilePin, attempt["attemptRecord"]) for attempt in worker_attempts)
+                    on_completed_pair(CompletedWorkerPair(order[-1], report_pin, report_path, pins))
     return ConditionWorkerCollection(order, reports, report_pins, failures,
                                      worker_attempt_pins, actual_phase_records)

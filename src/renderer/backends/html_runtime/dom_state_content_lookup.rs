@@ -1,6 +1,10 @@
 use super::{HtmlDomBridgeState, argument, node_id};
 use crate::renderer::backends::html_runtime::types::DomValue;
 
+#[path = "dom_state_resource_presence.rs"]
+mod resource;
+use resource::resource_presence;
+
 impl HtmlDomBridgeState {
     pub(super) fn lookup_content(
         &self,
@@ -130,7 +134,10 @@ fn resolve_fragment_hash(href: &str, base_href: &str) -> String {
             Some(fragment) if !fragment.is_empty() => format!("#{fragment}"),
             Some(_) | None => String::new(),
         },
-        Err(_) => String::new(),
+        Err(error) => {
+            tracing::debug!(?error, "unable to resolve fragment URL");
+            String::new()
+        }
     }
 }
 
@@ -140,7 +147,13 @@ fn lookup_connected(
 ) -> DomValue {
     let connected = arguments
         .first()
-        .and_then(|value| value.parse::<u64>().ok())
+        .and_then(|value| match value.parse::<u64>() {
+            Ok(node) => Some(node),
+            Err(error) => {
+                tracing::debug!(?error, "invalid DOM node id");
+                None
+            }
+        })
         .is_some_and(|node| document.is_connected(node));
     DomValue::String(if connected { "1" } else { "0" }.to_string())
 }
@@ -179,16 +192,6 @@ fn lookup_path(
             .map_or(Ok(DomValue::Null), Ok),
         _ => Err(format!("unsupported path lookup operation: {operation}")),
     }
-}
-
-fn resource_presence(
-    document: &crate::renderer::backends::html_document::HtmlDocument,
-) -> Result<DomValue, String> {
-    let (images, frames) = document.resource_element_presence();
-    Ok(DomValue::String(format!(
-        "{}:{}",
-        images as u8, frames as u8
-    )))
 }
 
 #[cfg(test)]

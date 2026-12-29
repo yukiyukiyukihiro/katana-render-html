@@ -1,3 +1,7 @@
+const IMAGE_SIZE: u32 = 12;
+const CHANNEL_MAX: u8 = 255;
+const CHANNEL_COUNT: usize = 4;
+
 use super::test_support::solid_png;
 use crate::renderer::backends::html_interactive::tests::support::{
     element_box, start_with_viewport,
@@ -77,7 +81,7 @@ fn document(inline_content: &str) -> String {
 }
 
 fn image_source() -> Result<String, String> {
-    solid_png(12, [255, 0, 0, 255])
+    solid_png(IMAGE_SIZE, [CHANNEL_MAX, 0, 0, CHANNEL_MAX])
         .map(|png| format!("data:image/png;base64,{png}"))
         .map_err(|error| error.to_string())
 }
@@ -88,7 +92,12 @@ fn assert_real_image_frame(
     let frame = session
         .latest_frame()
         .ok_or_else(|| "missing image line frame".to_string())?;
-    let has_red_pixel = frame.pixels.as_chunks::<4>().0.contains(&[255, 0, 0, 255]);
+    let has_red_pixel =
+        frame
+            .pixels
+            .as_chunks::<{ CHANNEL_COUNT }>()
+            .0
+            .contains(&[CHANNEL_MAX, 0, 0, CHANNEL_MAX]);
     if has_red_pixel {
         Ok(())
     } else {

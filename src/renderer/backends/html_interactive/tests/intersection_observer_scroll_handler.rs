@@ -1,0 +1,125 @@
+use super::*;
+
+#[test]
+fn fixed_observer_geometry_is_current_when_the_scroll_handler_runs() -> TestResult {
+    let mut session = start_with_viewport(fixed_observer_document(), 160, 100)?;
+
+    session
+        .dispatch_input(HtmlBrowserInput::Scroll {
+            delta_x: 0.0,
+            delta_y: 120.0,
+        })
+        .map_err(to_string)?;
+
+    let snapshot = session.runtime.snapshot().map_err(to_string)?;
+    assert!(
+        snapshot.contains(r##"<p id="scroll-observed">visible</p>"##),
+        "the scroll handler must receive the fixed element's reflowed geometry: {snapshot}"
+    );
+    Ok(())
+}
+
+#[test]
+fn observer_dom_mutation_is_reflowed_before_the_scroll_handler_runs() -> TestResult {
+    let mut session = start_with_viewport(observer_mutation_document(), 160, 100)?;
+
+    session
+        .dispatch_input(HtmlBrowserInput::Scroll {
+            delta_x: 0.0,
+            delta_y: 80.0,
+        })
+        .map_err(to_string)?;
+
+    let snapshot = session.runtime.snapshot().map_err(to_string)?;
+    assert!(
+        snapshot.contains(r##"<p id="scroll-observed">current</p>"##),
+        "the scroll handler must run after observer-triggered reflow: {snapshot}"
+    );
+    Ok(())
+}
+
+#[test]
+fn observer_content_collapse_clamps_scroll_before_the_scroll_handler_runs() -> TestResult {
+    let mut session = start_with_viewport(observer_collapse_document(), 160, 100)?;
+
+    session
+        .dispatch_input(HtmlBrowserInput::Scroll {
+            delta_x: 0.0,
+            delta_y: 400.0,
+        })
+        .map_err(to_string)?;
+
+    let snapshot = session.runtime.snapshot().map_err(to_string)?;
+    let expected_scroll = session.max_scroll();
+    assert_eq!(session.scroll_geometry.scroll_y, expected_scroll);
+    assert!(
+        snapshot.contains(&format!(r##"data-scroll-y="{expected_scroll}""##)),
+        "the scroll handler must receive the collapsed layout's max scroll {expected_scroll}: {snapshot}"
+    );
+    Ok(())
+}
+
+fn fixed_observer_document() -> &'static str {
+    r##"<style>
+html, body { margin: 0; }
+#fixed { position: fixed; top: 0; width: 160px; height: 20px; }
+#spacer { height: 400px; }
+</style>
+<div id=fixed>Fixed</div><div id=spacer></div><p id=intersection></p><p id=scroll-observed></p>
+<script>
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    document.getElementById("intersection").textContent = entry.isIntersecting ? "visible" : "hidden";
+  }
+});
+observer.observe(document.getElementById("fixed"));
+window.addEventListener("scroll", () => {
+  document.getElementById("scroll-observed").textContent = document.getElementById("intersection").textContent;
+});
+</script>"##
+}
+
+fn observer_mutation_document() -> &'static str {
+    r##"<style>
+html, body { margin: 0; }
+#before { height: 120px; }
+#trigger { height: 20px; }
+#changed { display: none; height: 20px; }
+#after { height: 300px; }
+</style>
+<div id=before></div><div id=trigger>Trigger</div><div id=changed>Changed</div><div id=after></div>
+<p id=geometry>initial</p><p id=scroll-observed>initial</p>
+<script>
+const changed = document.getElementById("changed");
+new IntersectionObserver((entries) => {
+  if (entries.some((entry) => entry.isIntersecting)) changed.style.display = "block";
+}).observe(document.getElementById("trigger"));
+new IntersectionObserver((entries) => {
+  if (entries.some((entry) => entry.isIntersecting)) document.getElementById("geometry").textContent = "current";
+}).observe(changed);
+window.addEventListener("scroll", () => {
+  document.getElementById("scroll-observed").textContent = document.getElementById("geometry").textContent;
+});
+</script>"##
+}
+
+fn observer_collapse_document() -> &'static str {
+    r##"<style>
+html, body { margin: 0; }
+#collapse { height: 400px; }
+#trigger { height: 20px; }
+#after { height: 100px; }
+</style>
+<div id=collapse></div><div id=trigger>Trigger</div><div id=after></div>
+<p id=scroll-observed>initial</p>
+<script>
+new IntersectionObserver((entries) => {
+  if (entries.some((entry) => entry.isIntersecting)) {
+    document.getElementById("collapse").style.display = "none";
+  }
+}).observe(document.getElementById("trigger"));
+window.addEventListener("scroll", () => {
+  document.getElementById("scroll-observed").setAttribute("data-scroll-y", window.scrollY);
+});
+</script>"##
+}

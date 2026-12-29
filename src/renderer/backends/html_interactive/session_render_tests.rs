@@ -1,3 +1,6 @@
+const VIEWPORT_WIDTH: u32 = 320;
+const VIEWPORT_HEIGHT: u32 = 200;
+
 use super::super::tests::test_error;
 use super::HtmlInteractiveSession;
 use crate::renderer::backends::html_browser::{HtmlBrowserSource, HtmlBrowserViewport};
@@ -66,7 +69,7 @@ fn refresh_raster_error_preserves_the_last_frame_backing() -> Result<(), String>
     let backing = frame.pixels.as_ptr();
     let original = frame.pixels.clone();
 
-    // DOM更新後、SVGのパースに失敗するまで元の描画領域を保持する。
+    /* WHY: DOM更新後、SVGのパースに失敗するまで元の描画領域を保持する。 */
     session.runtime.observe_feature_state(
         r#"(document.getElementById('shape').setAttribute('data-invalid', '\u0001'), true)"#,
     )?;
@@ -87,6 +90,7 @@ fn solid_background_session() -> Result<HtmlInteractiveSession, String> {
         "https://example.test/refresh.html",
     )
     .map_err(test_error)?;
-    let viewport = HtmlBrowserViewport::new(320, 200, 1.0).map_err(test_error)?;
+    let viewport =
+        HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0).map_err(test_error)?;
     HtmlInteractiveSession::start(source, viewport).map_err(test_error)
 }

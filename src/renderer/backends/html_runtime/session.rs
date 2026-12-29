@@ -79,6 +79,10 @@ impl StaticHtmlRuntimeSession {
         }
     }
 
+    pub(in crate::renderer::backends) fn is_scriptless(&self) -> bool {
+        self.scriptless.is_some()
+    }
+
     fn dom_document(&self) -> Result<&RefCell<HtmlDocument>, HtmlRuntimeError> {
         if let Some(state) = &self.scriptless {
             return Ok(&state.document);

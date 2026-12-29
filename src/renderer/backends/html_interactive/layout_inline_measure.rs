@@ -44,44 +44,16 @@ impl InlineMeasurement {
         if !style.inline_block || style.display == taffy::style::Display::None {
             return None;
         }
-        if !style.explicit_width {
-            let margins = style.margin_left + style.margin_right;
-            if tag == "input"
-                && super::super::layout_input::uses_native_text_input_frame(attributes)
-            {
-                let width =
-                    super::super::layout_input::text_input_width(attributes, &style, available);
-                return Some((width + margins).max(MIN_LAYOUT_WIDTH));
-            }
-            if tag == "button" {
-                use super::super::control_style::{button_style, button_width};
-                let width = button_width(
-                    children,
-                    (available - margins).max(MIN_LAYOUT_WIDTH),
-                    &button_style(&style),
-                );
-                return Some((width + margins).max(MIN_LAYOUT_WIDTH));
-            }
+        if !style.explicit_width
+            && let Some(width) = special_control_width(tag, attributes, children, &style, available)
+        {
+            return Some(width);
         }
         if tag == "img" {
-            // None はブロック境界を表す。絶対・固定配置でも描画経路を保つ。
-            if style.is_out_of_flow() {
-                return Some(0.0);
-            }
-            return super::super::layout_media::inline_image_dimensions(
-                attributes, &style, available,
-            )
-            .map(|(width, _)| width);
+            return inline_image_width(attributes, &style, available);
         }
         if tag == "a" && style.width.is_none() && style.max_width.is_none() {
-            let box_width = style.intrinsic_outer_width(
-                super::super::layout_text::link_intrinsic_content_width(children, &style),
-            );
-            return Some(
-                (box_width + style.margin_left + style.margin_right)
-                    .min(available)
-                    .max(MIN_LAYOUT_WIDTH),
-            );
+            return Some(intrinsic_link_width(children, &style, available));
         }
         Some(Self::inline_element_width(children, &style, available))
     }
@@ -134,6 +106,52 @@ impl InlineMeasurement {
         let leading = &line[..line.len() - visible.len()];
         (text_width(leading, style), visible)
     }
+}
+
+fn inline_image_width(
+    attributes: &[(String, String)],
+    style: &CssStyle,
+    available: f32,
+) -> Option<f32> {
+    /* WHY: 通常配置では寸法がなければ幅も返さず、絶対・固定配置は幅ゼロで描画経路を保つ。 */
+    if style.is_out_of_flow() {
+        return Some(0.0);
+    }
+    super::super::layout_media::inline_image_dimensions(attributes, style, available)
+        .map(|(width, _)| width)
+}
+
+fn intrinsic_link_width(children: &[HtmlDocumentNode], style: &CssStyle, available: f32) -> f32 {
+    let box_width = style.intrinsic_outer_width(
+        super::super::layout_text::link_intrinsic_content_width(children, style),
+    );
+    (box_width + style.margin_left + style.margin_right)
+        .min(available)
+        .max(MIN_LAYOUT_WIDTH)
+}
+
+fn special_control_width(
+    tag: &str,
+    attributes: &[(String, String)],
+    children: &[HtmlDocumentNode],
+    style: &CssStyle,
+    available: f32,
+) -> Option<f32> {
+    let margins = style.margin_left + style.margin_right;
+    if tag == "input" && super::super::layout_input::uses_native_text_input_frame(attributes) {
+        let width = super::super::layout_input::text_input_width(attributes, style, available);
+        return Some((width + margins).max(MIN_LAYOUT_WIDTH));
+    }
+    if tag != "button" {
+        return None;
+    }
+    use super::super::control_style::{button_style, button_width};
+    let width = button_width(
+        children,
+        (available - margins).max(MIN_LAYOUT_WIDTH),
+        &button_style(style),
+    );
+    Some((width + margins).max(MIN_LAYOUT_WIDTH))
 }
 
 #[cfg(test)]

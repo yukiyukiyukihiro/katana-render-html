@@ -41,13 +41,13 @@ impl HtmlLayoutRenderer {
         };
         let geometry = raster::image_geometry(source, available_width, style);
         let (image_width, image_height) = geometry.size;
-        // 仮の寸法しかないときは描画先に合わせて画像を引き伸ばさない。
+        /* WHY: 仮の寸法しかないときは描画先に合わせて画像を引き伸ばさない。 */
         let aspect = if geometry.has_natural_size {
             "none"
         } else {
             "xMidYMid meet"
         };
-        // 割合の基準幅を画像幅として記録しない。スクロールは描画座標だけに反映する。
+        /* WHY: 割合の基準幅を画像幅として記録しない。スクロールは描画座標だけに反映する。 */
         self.record_leaf_box_geometry(element.node_id, left, start, image_width, image_height);
         let x = left - self.scroll_x;
         let image_y = start - self.scroll_y;

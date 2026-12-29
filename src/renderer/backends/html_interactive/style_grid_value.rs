@@ -1,5 +1,6 @@
 use super::super::{CssGridTrack, CssGridTrackBreadth};
 use super::{css_number, css_relative_px};
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 const MAX_GRID_TRACKS: usize = 64;
 
@@ -10,7 +11,7 @@ pub(in super::super) fn grid_tracks(value: &str, em_base: f32) -> Option<Vec<Css
         .and_then(|value| value.strip_suffix(')'))
     {
         let (count, tracks) = split_top_level_once(arguments, ',')?;
-        let count = count.trim().parse::<usize>().ok()?;
+        let count = parse_layout_value::<usize>(count.trim())?;
         let repeated = parse_grid_track_list(tracks, em_base)?;
         let total = count.checked_mul(repeated.len())?;
         if count == 0 || total > MAX_GRID_TRACKS {

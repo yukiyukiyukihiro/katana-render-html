@@ -134,12 +134,30 @@ impl HtmlLayoutRenderer {
         let (extra, expanded_width) =
             context.line_spacing(line, visible_line, &style, line_x, line_width);
         self.record_inline_fragment(line_x, line_y, expanded_width, style.line_height);
-        // 省略は描画だけに適用し、元の行の寸法と操作範囲を保つ。
+        self.paint_visible_text(
+            visible_line,
+            (line_x, line_y),
+            line_width,
+            &style,
+            extra,
+            context,
+        );
+    }
+    fn paint_visible_text(
+        &mut self,
+        visible_line: &str,
+        (line_x, line_y): (f32, f32),
+        line_width: f32,
+        style: &CssStyle,
+        extra: Option<f32>,
+        context: &InlinePaintContext<'_>,
+    ) {
+        /* WHY: 省略は描画だけに適用し、元の行の寸法と操作範囲を保つ。 */
         let ellipsized = super::ellipsis::painted_line(
             visible_line,
             line_width,
             context.inline.x + context.inline.width - line_x,
-            &style,
+            style,
             context.inline,
         );
         let (text, width) = ellipsized
@@ -150,8 +168,8 @@ impl HtmlLayoutRenderer {
         self.paint_text_line_with_word_spacing(
             text,
             line_x,
-            line_y + text_baseline_offset(visible_line, &style),
-            &style,
+            line_y + text_baseline_offset(visible_line, style),
+            style,
             width,
             extra,
         );

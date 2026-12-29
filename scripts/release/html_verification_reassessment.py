@@ -43,7 +43,7 @@ class ReassessmentTest(MeasurementFixture):
                             path, old, current, old_mode="100644", new_mode="100644"))
 
     def test_v4_reassessment_requires_exact_endpoint_and_mode(self) -> None:
-        import html_performance_source_reuse as reuse
+        import html_performance_source_reuse_reassessment as reuse
 
         path = "scripts/html/performance-history.ts"
         old, current = b"old", b"current"
@@ -62,7 +62,7 @@ class ReassessmentTest(MeasurementFixture):
                         changed_path, before, after, old_mode="100644", new_mode=mode))
 
     def test_v3_reassessment_program_binding_rejects_unknown_bytes_and_modes(self) -> None:
-        import html_performance_source_reuse as reuse
+        import html_performance_source_reuse_reassessment as reuse
 
         path = "scripts/release/produce_html_performance_evidence.py"
         old = b"def measure():\n    return 1\ndef produce():\n    return 1\n"

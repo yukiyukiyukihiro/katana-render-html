@@ -1,0 +1,154 @@
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s28">
+    <div class="section-heading">
+      <span class="sec-icon ic-slate">2.8</span>
+      TBD サマリー — 未定事項一覧
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:6%">No.</th>
+          <th style="width:32%">事項</th>
+          <th style="width:46%">確認方法</th>
+          <th style="width:16%">担当</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>資料の版履歴を保持する期間</td>
+          <td>試用担当と保存例を確認</td>
+          <td>運用担当</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>一覧取得で案内を表示する待ち時間</td>
+          <td>検証用データで測定</td>
+          <td>設計担当</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>一覧の表示件数を変更した場合のページ移動</td>
+          <td>画面の操作例を比較</td>
+          <td>運用担当</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>資料名と概要の入力文字数</td>
+          <td>入力例を用いて確認</td>
+          <td>登録担当</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>分類候補の並び順と未分類の表示</td>
+          <td>試用画面で確認</td>
+          <td>画面担当</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>資料一覧の並び替え候補</td>
+          <td>利用場面を整理して決定</td>
+          <td>設計担当</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>更新内容の確認待ち時間</td>
+          <td>確認手順を試して設定</td>
+          <td>登録担当</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>版管理と分類の入力例をまとめた手引き</td>
+          <td>検証担当が例を作成</td>
+          <td>編集担当・登録担当</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>月次点検と問い合わせの記録方法</td>
+          <td>試用期間中に整理</td>
+          <td>運用担当</td>
+        </tr>
+        <tr style="color:#9a3412; background:#fff7ed;">
+          <td>10</td>
+          <td>資料の表示順を保存する機能（後続改善）</td>
+          <td>試用結果を見て改善候補へ追加</td>
+          <td>画面担当</td>
+        </tr>
+        <tr style="color:#9a3412; background:#fff7ed;">
+          <td>11</td>
+          <td>概要がない資料の仮登録手順（後続改善）</td>
+          <td>登録例を確認して改善候補へ追加</td>
+          <td>登録担当・運用担当</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-block">
+      確認中の項目は、架空データを使った試用の結果を見ながら順に整理します。色付きの行は後続の改善候補を表しています。<br>
+      試用担当への確認は、隔週の打合せ（水曜 10:00〜10:30）または質問&amp;一覧を使って行い、確認結果を同じ記録へ追記します。
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div id="changelog" class="section">
+    <div class="section-heading">
+      <span class="section-num">管理</span>
+      <span class="section-title">変更履歴</span>
+    </div>
+    <p style="margin-bottom:14px;color:#475569;font-size:0.88em;">検証用文書の版番号と変更点を記録します。内容を更新した場合は、確認した日付と対象の章を履歴へ記入します。</p>
+    <table style="width:100%;border-collapse:collapse;font-size:0.88em;">
+      <thead>
+        <tr style="background:#0f172a;color:#e2e8f0;">
+          <th style="padding:10px 14px;text-align:left;width:70px;white-space:nowrap;">Ver.</th>
+          <th style="padding:10px 14px;text-align:left;width:110px;white-space:nowrap;">日付</th>
+          <th style="padding:10px 14px;text-align:left;width:140px;white-space:nowrap;">変更者</th>
+          <th style="padding:10px 14px;text-align:left;">変更内容</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:10px 14px;font-weight:700;color:#0f172a;vertical-align:top;">v2.0</td>
+          <td style="padding:10px 14px;vertical-align:top;white-space:nowrap;">2025-02-14</td>
+          <td style="padding:10px 14px;vertical-align:top;">検証資料チーム</td>
+          <td style="padding:10px 14px;">架空の要件を整理</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:0.82em;color:#64748b;">
+      <strong>履歴を更新する手順：</strong>
+      履歴表の <code>&lt;tbody&gt;</code> に新しい <code>&lt;tr&gt;</code> を追加して記録します。
+      版番号の例は <code>v2.1</code>、<code>v3.0</code> です。表示文言だけの変更は小さい番号を進め、章の構成を見直した場合は大きい番号を進めます。
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="footer">
+    <div>架空資料整理サービス 要件定義書 v2.0 — 2025-02-14 作成 — 検証資料チーム</div>
+    <div>架空資料・検証専用</div>
+  </div>
+
+</div><!-- 検証用構造コメント -->
+</main>
+
+</div><!-- 検証用構造コメント -->
+
+<script>
+  const sections = document.querySelectorAll('[id]');
+  const links = document.querySelectorAll('.toc-item');
+
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        links.forEach(l => {
+          l.classList.remove('active');
+          if (l.getAttribute('href') === '#' + id) l.classList.add('active');
+        });
+      }
+    });
+  }, { rootMargin: '-10% 0% -75% 0%', threshold: 0 });
+
+  sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

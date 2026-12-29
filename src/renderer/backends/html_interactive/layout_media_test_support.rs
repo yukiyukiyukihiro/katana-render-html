@@ -1,8 +1,10 @@
+const RGBA_CHANNELS: usize = 4;
+
 use xmltree::{Element, XMLNode};
 
 pub(super) type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
-pub(super) fn solid_png(size: u32, color: [u8; 4]) -> TestResult<String> {
+pub(super) fn solid_png(size: u32, color: [u8; RGBA_CHANNELS]) -> TestResult<String> {
     use base64::Engine as _;
     use image::{ImageFormat, Rgba, RgbaImage};
     use std::io::Cursor;

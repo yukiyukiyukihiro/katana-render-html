@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import html_performance_source_reuse as reuse
+import html_performance_source_reuse_loader as loader
 from html_performance_source_reuse import validate_reuse_source
 
 
@@ -50,8 +51,8 @@ class ArtifactReuseTest(unittest.TestCase):
                                              lambda _args: tree, allow_test_changes=allow)
             anchor_paths = (set(sources) - {parent, test, "scripts/release/worker.py"})
             anchors = {path: record(sources[path])[0] for path in anchor_paths}
-            with patch.object(reuse, "TEST_ANCHOR_SHA", anchors), \
-                 patch.object(reuse, "TEST_PARENT_SHA", {record(sources[parent])[0]}):
+            with patch.object(loader, "TEST_ANCHOR_SHA", anchors), \
+                 patch.object(loader, "TEST_PARENT_SHA", {record(sources[parent])[0]}):
                 self.assertTrue(validate(current_records, True).artifact_equivalence)
                 with self.assertRaises(ValueError):
                     validate(current_records, False)

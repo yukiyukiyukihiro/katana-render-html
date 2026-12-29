@@ -50,8 +50,12 @@ impl CssCompoundSelector {
 
 impl CssNthExpression {
     pub(super) fn matches(self, sibling_index: usize) -> bool {
-        let Ok(index) = i32::try_from(sibling_index) else {
-            return false;
+        let index = match i32::try_from(sibling_index) {
+            Ok(index) => index,
+            Err(error) => {
+                tracing::debug!(?error, "sibling index exceeds CSS index range");
+                return false;
+            }
         };
         if index < 1 {
             return false;

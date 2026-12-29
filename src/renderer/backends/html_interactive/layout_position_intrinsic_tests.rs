@@ -46,7 +46,15 @@ fn positioned_auto_width_uses_chrome_measured_width_x_and_bottom() -> Result<(),
     assert_close(target.height, 16.0, "target height");
     assert_close(target.y + target.height, 110.0, "target bottom");
 
-    // 左下の検査点は先頭の l の縁と重なる。文字を残したまま透明にして背景だけを検査する。
+    assert_positioned_pixels(&session, &target)?;
+    Ok(())
+}
+
+fn assert_positioned_pixels(
+    session: &HtmlInteractiveSession,
+    target: &ElementBox,
+) -> Result<(), String> {
+    /* WHY: 左下の検査点は先頭の l の縁と重なる。文字を残したまま透明にして背景だけを検査する。 */
     let background = start(&format!(
         "{PADDED_ABSOLUTE_DOCUMENT}<style>#target {{ color: transparent }}</style>"
     ))?;
@@ -55,11 +63,9 @@ fn positioned_auto_width_uses_chrome_measured_width_x_and_bottom() -> Result<(),
     assert_target_pixel(&background, x, y - 2.0)?;
     assert_target_pixel(&background, x, y - 1.0)?;
     assert_pixel_color(&background, x, y, BACKGROUND_WHITE)?;
-
-    // 文字を含む実描画は Chrome で測った矩形を直接指定した場合と全画素で比較する。
+    /* WHY: 文字を含む実描画は Chrome で測った矩形を直接指定した場合と全画素で比較する。 */
     let fixed = start(&format!(
-        "{PADDED_ABSOLUTE_DOCUMENT}<style>#target {{ width: 65.328125px; top: 94px; \
-         left: 144.671875px; right: auto; bottom: auto }}</style>"
+        "{PADDED_ABSOLUTE_DOCUMENT}<style>#target {{ width: 65.328125px; top: 94px; left: 144.671875px; right: auto; bottom: auto }}</style>"
     ))?;
     let actual = session.latest_frame().ok_or("missing positioned frame")?;
     let expected = fixed.latest_frame().ok_or("missing fixed frame")?;
@@ -170,7 +176,7 @@ fn transformed_fixed_percent_edges_keep_the_taffy_position_after_scroll() -> Res
     assert_target_after_scroll(&mut session, &target)
 }
 
-// 上記の欧文幅を使う位置検査と、言語による初期書体の選択を別々に確かめる。
+/* WHY: 上記の欧文幅を使う位置検査と、言語による初期書体の選択を別々に確かめる。 */
 #[cfg(target_os = "macos")]
 #[test]
 fn positioned_text_follows_the_japanese_initial_face() -> Result<(), String> {

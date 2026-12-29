@@ -13,7 +13,7 @@ fn normal_text_with_emphasis_uses_the_faces_on_the_line() -> Result<(), String> 
             .ok_or("missing text metrics")
     };
     let expected = line(&parent, "Heading text")?.max(line(&bold, "Heading")?);
-    // 親の別の行で解決した高さを、文字しかない新しい行の最小値にしない。
+    /* WHY: 親の別の行で解決した高さを、文字しかない新しい行の最小値にしない。 */
     parent.line_height = expected + 7.0;
     parent.resolve_text_line_height(&[
         HtmlDocumentNode::Element {
@@ -68,25 +68,17 @@ fn only_out_of_flow_controls_leave_the_inline_line_box() {
     use crate::renderer::backends::html_document::HtmlDocumentNode;
 
     let style = CssStyle::browser_default();
-    let relative = HtmlDocumentNode::Element {
-        node_id: 3,
+    let input = |node_id, position: &str| HtmlDocumentNode::Element {
+        node_id,
         tag: "input".to_string(),
         attributes: vec![(
             "style".to_string(),
-            "height:40px;position:relative".to_string(),
+            format!("height:40px;position:{position}"),
         )],
         children: Vec::new(),
     };
-    let absolute = HtmlDocumentNode::Element {
-        node_id: 4,
-        tag: "input".to_string(),
-        attributes: vec![(
-            "style".to_string(),
-            "height:40px;position:absolute".to_string(),
-        )],
-        children: Vec::new(),
-    };
-
+    let relative = input(3, "relative");
+    let absolute = input(4, "absolute");
     assert_eq!(
         CssStyle::inline_item_height(&relative, &style, 0.0, style.line_height),
         Some(40.0)

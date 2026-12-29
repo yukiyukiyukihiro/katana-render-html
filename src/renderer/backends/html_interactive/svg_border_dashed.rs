@@ -1,7 +1,9 @@
+const RADIUS_LIMIT_RATIO: f32 = 0.5;
+
 use super::{UniformBorderGeometry, escape_xml};
 
-// 奇数幅ではブラウザーが測る経路とSVGの線の中心が半画素離れる。
-// 角を曲がるたびに生じる差を次の直線へ持ち越さないよう、各辺の開始位置を指定する。
+/* WHY: 奇数幅ではブラウザーが測る経路とSVGの線の中心が半画素離れる。 */
+/* WHY: 角を曲がるたびに生じる差を次の直線へ持ち越さないよう、各辺の開始位置を指定する。 */
 pub(super) fn append(
     svg: &mut String,
     origin: (f32, f32),
@@ -15,8 +17,8 @@ pub(super) fn append(
     let h = geometry.painted_height;
     let right = left + w;
     let bottom = top + h;
-    let a = geometry.radius.0.min(w * 0.5);
-    let b = geometry.radius.1.min(h * 0.5);
+    let a = geometry.radius.0.min(w * RADIUS_LIMIT_RATIO);
+    let b = geometry.radius.1.min(h * RADIUS_LIMIT_RATIO);
     let across = w - 2.0 * a;
     let down = h - 2.0 * b;
     let half = length / 2.0;

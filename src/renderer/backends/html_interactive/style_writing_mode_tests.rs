@@ -81,3 +81,21 @@ fn inherited_vertical_mode_and_horizontal_override_choose_ua_margin_axis() {
     assert_eq!(horizontal.margin_left, 0.0);
     assert!(horizontal.margin_top > 0.0);
 }
+
+#[test]
+fn text_flow_keywords_ignore_ascii_case_and_leave_other_properties_for_dispatch() {
+    let mut parent = CssStyle::browser_default();
+    parent.apply("Writing-Mode", " Vertical-RL ");
+    parent.apply("Text-Orientation", "\tUPright ");
+    let mut child = CssStyle::browser_default();
+    let flow = parent.text_flow;
+    assert!(child.apply_inherited_text_flow("WRITING-mode", " InHERit ", flow));
+    assert!(child.apply_inherited_text_flow("Text-ORIENTATION", " UnSet ", flow));
+    assert_eq!(child.text_flow.writing_mode, CssWritingMode::VerticalRl);
+    assert_eq!(child.text_flow.orientation, CssTextOrientation::Upright);
+    assert!(child.apply_text_flow_declaration("Text-Overflow", " eLLipsis "));
+    assert!(child.text_overflow_ellipsis);
+    assert!(!child.apply_text_flow_declaration("color", "RED"));
+    assert!(!child.apply_inherited_text_flow("color", "inherit", flow));
+    assert_eq!(child.text_flow, flow);
+}

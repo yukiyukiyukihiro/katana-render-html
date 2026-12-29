@@ -3,8 +3,7 @@ use super::{
     HtmlBrowserSource, HtmlBrowserViewport,
 };
 use katana_svg_engine::markdown::svg_rasterize::{
-    FontRasterObservation, FontRasterObservationScope, with_cold_interaction_decisions,
-    with_known_generic_sans_interaction,
+    FontRasterObservation, FontRasterObservationScope, InteractionFixture,
 };
 use sha2::{Digest, Sha256};
 
@@ -24,7 +23,7 @@ pub(super) fn interaction_session() -> Result<HtmlBrowserSession, String> {
     session_from_fixture(FIXTURE)
 }
 
-// 既知書体だけを使う診断では文書言語を明示し、端末の優先言語による汎用書体の展開と分離する。
+/* WHY: 既知書体だけを使う診断では文書言語を明示し、端末の優先言語による汎用書体の展開と分離する。 */
 fn generic_sans_fixture() -> String {
     FIXTURE.replacen("<!doctype html>", "<!doctype html><html lang=en>", 1)
 }
@@ -120,7 +119,7 @@ fn print_initial_frame(frame: &HtmlBrowserFrame, pixel_sha256: &str, decision_co
 #[test]
 fn real_interaction_fixture_initial_generic_sans_layout_uses_known_only() -> Result<(), String> {
     assert!(FIXTURE.contains("font: 16px sans-serif"));
-    let mut session = with_known_generic_sans_interaction(|| {
+    let mut session = InteractionFixture::with_known_generic_sans_interaction(|| {
         let session = session_from_fixture(&generic_sans_fixture())?;
         assert!(session.latest_frame().is_some());
         Ok(session)
@@ -130,15 +129,16 @@ fn real_interaction_fixture_initial_generic_sans_layout_uses_known_only() -> Res
 
 #[test]
 fn real_interaction_fixture_cold_initial_records_retained_font_decisions() -> Result<(), String> {
-    // 初回の探索経路を観測するため、事前のfont DB取得を行わない。
-    let ((mut session, pixel_sha256), decision_count) = with_cold_interaction_decisions(|| {
-        let session = interaction_session()?;
-        let frame = session
-            .latest_frame()
-            .ok_or("cold initial fixture session produced no frame")?;
-        let pixel_sha256 = initial_frame_sha(frame)?;
-        Ok((session, pixel_sha256))
-    })?;
+    /* WHY: 初回の探索経路を観測するため、事前のfont DB取得を行わない。 */
+    let ((mut session, pixel_sha256), decision_count) =
+        InteractionFixture::with_cold_interaction_decisions(|| {
+            let session = interaction_session()?;
+            let frame = session
+                .latest_frame()
+                .ok_or("cold initial fixture session produced no frame")?;
+            let pixel_sha256 = initial_frame_sha(frame)?;
+            Ok((session, pixel_sha256))
+        })?;
     let frame = session
         .latest_frame()
         .ok_or("cold initial fixture session produced no frame")?;
@@ -151,7 +151,7 @@ fn real_interaction_initial_and_cache_warm_records_retained_raster_font_routes()
 -> Result<(), String> {
     let mut first_frame = None;
     for phase in ["initial_session", "cache_warm_second_session"] {
-        // 実描画の選択だけを観測するため、DB取得や人工SVGを事前に実行しない。
+        /* WHY: 実描画の選択だけを観測するため、DB取得や人工SVGを事前に実行しない。 */
         let observer = RasterObserverScope::enter();
         let mut session = interaction_session()?;
         let result = record_raster_phase(&session, &observer, phase);

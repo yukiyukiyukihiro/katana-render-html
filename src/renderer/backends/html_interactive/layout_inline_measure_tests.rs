@@ -182,3 +182,19 @@ fn auto_text_input_reserves_its_painted_width_before_the_next_control() {
     #[cfg(target_os = "macos")]
     assert_eq!(width("20"), 153.0);
 }
+
+#[test]
+fn missing_image_source_does_not_reserve_explicit_inline_width() {
+    let style = CssStyle::document_root(620.0, 900.0);
+    let width = |css: &str| {
+        let node = HtmlDocumentNode::Element {
+            node_id: 1,
+            tag: "img".into(),
+            attributes: vec![("style".into(), css.into())],
+            children: Vec::new(),
+        };
+        InlineMeasurement::node_width(&node, &style, 600.0)
+    };
+    assert_eq!(width("width:300px"), None);
+    assert_eq!(width("position:absolute;width:300px"), Some(0.0));
+}

@@ -22,8 +22,12 @@ pub(super) fn load_text(url: &Url) -> Result<String, String> {
 }
 
 pub(super) fn image_data_url_is_decodable(reference: &str) -> bool {
-    let Ok(url) = Url::parse(reference) else {
-        return false;
+    let url = match Url::parse(reference) {
+        Ok(url) => url,
+        Err(error) => {
+            tracing::debug!(?error, "subresource reference is not a URL");
+            return false;
+        }
     };
     if url.scheme() != "data" {
         return false;

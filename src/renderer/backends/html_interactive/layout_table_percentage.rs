@@ -2,8 +2,8 @@ use super::{distribute_percentage_guess, resolve_flexible_widths, specified_widt
 
 use crate::renderer::backends::html_interactive::constants::CSS_LAYOUT_SUBPIXEL_SCALE as UNITS;
 
-// Blink はセルの開始位置を求める前に各列を LayoutUnit に変換する。
-// 先に浮動小数のまま足すと、後続の文字が別のサブピクセルに描かれる。
+/* WHY: Blink はセルの開始位置を求める前に各列を LayoutUnit に変換する。 */
+/* WHY: 先に浮動小数のまま足すと、後続の文字が別のサブピクセルに描かれる。 */
 pub(super) fn with_room(
     widths: &[Option<f32>],
     minimums: &[f32],
@@ -32,7 +32,15 @@ pub(super) fn with_room(
             declared, minimums, available, specified,
         ));
     }
-    let mut columns = preferred;
+    distribute_declared(preferred, widths, remainder, total)
+}
+
+fn distribute_declared(
+    mut columns: Vec<f32>,
+    widths: &[Option<f32>],
+    remainder: f32,
+    total: f32,
+) -> Option<Vec<f32>> {
     let mut unassigned = remainder;
     for (width, ratio) in columns.iter_mut().zip(widths.iter().flatten()) {
         let delta = (remainder * UNITS * ratio / total).floor() / UNITS;
@@ -43,8 +51,8 @@ pub(super) fn with_room(
     Some(columns)
 }
 
-// 最小幅を割り込まないよう切り上げ、割合から得た幅と各列の取り分は切り捨てる。
-// ブラウザーと同様に端数の合計を最後の割合指定列へ戻す。
+/* WHY: 最小幅を割り込まないよう切り上げ、割合から得た幅と各列の取り分は切り捨てる。 */
+/* WHY: ブラウザーと同様に端数の合計を最後の割合指定列へ戻す。 */
 pub(super) fn constrained(
     widths: &[Option<f32>],
     minimums: &[f32],
@@ -118,15 +126,24 @@ mod tests {
                 [96.5, 151.015_63, 151.484_38],
             ),
         ] {
-            let widths = ratios.map(|r| Some(r * available / 100.0));
-            assert_eq!(
-                constrained(&widths, &minimums, available),
-                Some(expected.to_vec())
-            );
+            assert_percentage_case(available, ratios, minimums, expected);
         }
         assert_eq!(
             constrained(&[Some(75.3), Some(175.7)], &[85.0, 10.0], 251.0),
             Some(vec![85.0, 166.0])
+        );
+    }
+
+    fn assert_percentage_case(
+        available: f32,
+        ratios: [f32; 3],
+        minimums: [f32; 3],
+        expected: [f32; 3],
+    ) {
+        let widths = ratios.map(|ratio| Some(ratio * available / 100.0));
+        assert_eq!(
+            constrained(&widths, &minimums, available),
+            Some(expected.to_vec())
         );
     }
 

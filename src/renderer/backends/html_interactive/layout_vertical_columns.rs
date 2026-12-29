@@ -68,10 +68,12 @@ impl VerticalColumns {
     }
 
     pub(super) fn column_center(&self, item: ColumnItem, width: f32, mode: CssWritingMode) -> f32 {
-        let center = self.columns.get(item.column).map_or_else(
-            || self.column_start + self.column_size / 2.0,
-            |column| column.block_start + column.block_size / 2.0,
-        );
+        let center = self
+            .columns
+            .get(item.column)
+            .map_or(self.column_start + self.column_size / 2.0, |column| {
+                column.block_start + column.block_size / 2.0
+            });
         if mode == CssWritingMode::VerticalRl {
             width - center
         } else {

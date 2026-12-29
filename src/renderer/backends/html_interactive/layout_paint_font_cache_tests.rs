@@ -20,26 +20,34 @@ fn font_markup_cache_reuses_entries_and_bounds_distinct_lines() {
         first
     );
     assert_eq!(cache.entries.len(), 1);
-    for index in 0..super::MAX_CACHED_FONT_MARKUPS {
-        cache.font_markup_at(
-            &format!("Document line {index}"),
-            &style,
-            TextOrigin::Inline(0.0),
-            None,
-        );
-    }
+    populate_distinct_lines(&mut cache, &style);
     assert_eq!(cache.entries.len(), super::MAX_CACHED_FONT_MARKUPS);
     assert!(cache.retained_bytes <= super::MAX_CACHED_FONT_MARKUP_BYTES);
+    assert_cached_line(&mut cache, &style, first);
+}
+
+fn assert_cached_line(cache: &mut FontMarkupCache, style: &CssStyle, first: PaintedText) {
     assert_eq!(
         cache.font_markup_at(
             "Repeated document line",
-            &style,
+            style,
             TextOrigin::Inline(0.0),
             None
         ),
         first
     );
     assert_eq!(cache.entries.len(), super::MAX_CACHED_FONT_MARKUPS);
+}
+
+fn populate_distinct_lines(cache: &mut FontMarkupCache, style: &CssStyle) {
+    for index in 0..super::MAX_CACHED_FONT_MARKUPS {
+        cache.font_markup_at(
+            &format!("Document line {index}"),
+            style,
+            TextOrigin::Inline(0.0),
+            None,
+        );
+    }
 }
 
 #[test]
@@ -127,21 +135,8 @@ fn adjusted_width_is_keyed_and_emitted_only_for_mixed_face_runs() {
     assert_ne!(natural, narrow);
     assert_ne!(narrow, wide);
     assert!(!natural.content.contains("textLength="));
-    for (markup, width) in [(&narrow, 80.0), (&wide, 100.0)] {
-        let xml = format!("<text>{}</text>", markup.content);
-        let tree = roxmltree::Document::parse(&xml).expect("valid mixed-face SVG");
-        let runs = tree.descendants().filter(|n| n.has_tag_name("tspan"));
-        let widths: Vec<f32> = runs
-            .map(|node| {
-                node.attribute("textLength")
-                    .expect("run width")
-                    .parse()
-                    .expect("number")
-            })
-            .collect();
-        assert!(widths.len() >= 2);
-        assert!((widths.iter().sum::<f32>() - width).abs() < 0.001);
-    }
+    assert_mixed_face_width(&narrow, 80.0);
+    assert_mixed_face_width(&wide, 100.0);
     assert_eq!(
         cache.font_markup_at("A日本B", &style, TextOrigin::Inline(0.0), Some(80.0)),
         narrow
@@ -150,6 +145,23 @@ fn adjusted_width_is_keyed_and_emitted_only_for_mixed_face_runs() {
         cache.font_markup_at("A日本B", &style, TextOrigin::Inline(0.0), Some(100.0)),
         wide
     );
+}
+
+fn assert_mixed_face_width(markup: &PaintedText, width: f32) {
+    let xml = format!("<text>{}</text>", markup.content);
+    let tree = roxmltree::Document::parse(&xml).expect("valid mixed-face SVG");
+    let widths: Vec<f32> = tree
+        .descendants()
+        .filter(|node| node.has_tag_name("tspan"))
+        .map(|node| {
+            node.attribute("textLength")
+                .expect("run width")
+                .parse()
+                .expect("number")
+        })
+        .collect();
+    assert!(widths.len() >= 2);
+    assert!((widths.iter().sum::<f32>() - width).abs() < 0.001);
 }
 
 #[cfg(target_os = "macos")]

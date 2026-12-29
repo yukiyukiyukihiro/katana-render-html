@@ -21,7 +21,7 @@ impl Timer {
         let Some(batch) = batch else {
             return Self::Single(JoinOnDrop::start(job));
         };
-        // 実行中の監視は貸し出さない。入れ子で外側の終了を待つと相互に停止する。
+        /* WHY: 実行中の監視は貸し出さない。入れ子で外側の終了を待つと相互に停止する。 */
         let worker = batch.idle.take().unwrap_or_else(Worker::new);
         match worker.jobs.send(Box::new(job)) {
             Ok(()) => Self::Leased(batch, worker),
@@ -45,7 +45,7 @@ impl Timer {
 }
 
 pub(super) struct Worker {
-    // フィールドの破棄順で受信ループを閉じてから終了を待つ。
+    /* WHY: フィールドの破棄順で受信ループを閉じてから終了を待つ。 */
     jobs: mpsc::Sender<Job>,
     completed: mpsc::Receiver<()>,
     _join: JoinOnDrop,

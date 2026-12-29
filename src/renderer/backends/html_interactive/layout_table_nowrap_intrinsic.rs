@@ -29,19 +29,7 @@ fn append_width(
         return;
     }
     match node {
-        HtmlDocumentNode::Text(text) => {
-            let has_items = lines.last().is_some_and(|w| *w > 0.0);
-            if text.starts_with(is_css_whitespace) {
-                remember_pending_space(pending, has_items, || text_width(" ", style));
-            }
-            if !text.chars().all(is_css_whitespace) {
-                advance_space(lines, pending);
-                append_text(text, style, lines);
-                if text.ends_with(is_css_whitespace) {
-                    remember_pending_space(pending, true, || text_width(" ", style));
-                }
-            }
-        }
+        HtmlDocumentNode::Text(text) => append_text_width(text, style, lines, pending),
         HtmlDocumentNode::Element { tag, .. } if tag == "br" => {
             *pending = None;
             lines.push(0.0);
@@ -53,20 +41,41 @@ fn append_width(
             append_element(node, style, lines);
         }
         HtmlDocumentNode::Element { children, .. } => {
-            let first_line = lines.len() - 1;
-            for child in children {
-                append_width(
-                    child,
-                    &inline_metrics::child_style(child, style),
-                    lines,
-                    pending,
-                );
-            }
-            let outer = style.intrinsic_outer_width(0.0);
-            for line in &mut lines[first_line..] {
-                *line += outer;
-            }
+            append_children(children, style, lines, pending);
         }
+    }
+}
+fn append_text_width(text: &str, style: &CssStyle, lines: &mut [f32], pending: &mut Option<f32>) {
+    let has_items = lines.last().is_some_and(|w| *w > 0.0);
+    if text.starts_with(is_css_whitespace) {
+        remember_pending_space(pending, has_items, || text_width(" ", style));
+    }
+    if !text.chars().all(is_css_whitespace) {
+        advance_space(lines, pending);
+        append_text(text, style, lines);
+        if text.ends_with(is_css_whitespace) {
+            remember_pending_space(pending, true, || text_width(" ", style));
+        }
+    }
+}
+fn append_children(
+    children: &[HtmlDocumentNode],
+    style: &CssStyle,
+    lines: &mut Vec<f32>,
+    pending: &mut Option<f32>,
+) {
+    let first_line = lines.len() - 1;
+    for child in children {
+        append_width(
+            child,
+            &inline_metrics::child_style(child, style),
+            lines,
+            pending,
+        );
+    }
+    let outer = style.intrinsic_outer_width(0.0);
+    for line in &mut lines[first_line..] {
+        *line += outer;
     }
 }
 

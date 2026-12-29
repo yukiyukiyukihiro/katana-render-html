@@ -62,6 +62,7 @@ impl HtmlInteractiveSession {
             |layout| max_scroll_for(layout, self.viewport),
         );
         self.scroll_geometry.scroll_y = next_scroll.clamp(0.0, limit);
+        self.published_anchors.clear();
         self.resize_anchor = resize_anchor;
         Ok(())
     }
@@ -73,7 +74,12 @@ impl HtmlInteractiveSession {
     ) -> Result<Option<f32>, HtmlBrowserError> {
         match layout {
             Some(layout) => Ok(layout.anchor_positions.get(fragment).copied()),
-            None => Ok(self.layout()?.anchor_positions.get(fragment).copied()),
+            None => {
+                if let Some(y) = self.published_anchor_position(fragment)? {
+                    return Ok(Some(y));
+                }
+                Ok(self.layout()?.anchor_positions.get(fragment).copied())
+            }
         }
     }
 }

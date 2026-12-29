@@ -1,2 +1,3 @@
 *.rs text eol=lf
 /tests/fixtures/** -text
+/src/renderer/backends/html_runtime/bootstrap/*.js text eol=lf

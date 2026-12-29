@@ -67,20 +67,10 @@ fn linux_text_input_uses_the_resolved_arial_stack_for_intrinsic_width() -> Resul
 
 #[test]
 fn editing_an_inline_input_keeps_its_row_and_following_content_stationary() -> Result<(), String> {
-    use super::super::{
-        HtmlInteractiveSession,
-        tests::{support::current_element_box, test_error},
-    };
-    use crate::renderer::backends::html_browser::{
-        HtmlBrowserInput, HtmlBrowserSource, HtmlBrowserViewport,
-    };
-
-    let html = r#"<style>body{font-family:system-ui}label{display:block}</style>
-        <label id="row">名称<input id="name" placeholder="架空の名称"></label>
-        <div id="after">分類</div>"#;
-    let source = HtmlBrowserSource::new(html, "https://example.test/input").map_err(test_error)?;
-    let viewport = HtmlBrowserViewport::new(620, 900, 1.0).map_err(test_error)?;
-    let mut session = HtmlInteractiveSession::start(source, viewport).map_err(test_error)?;
+    use super::super::HtmlInteractiveSession;
+    use super::super::tests::{support::current_element_box, test_error};
+    use crate::renderer::backends::html_browser::HtmlBrowserInput;
+    let mut session = start_input_row()?;
     let positions = |session: &mut HtmlInteractiveSession| {
         ["row", "name", "after"].map(|id| current_element_box(session, id).map(|e| (e.y, e.height)))
     };
@@ -100,4 +90,18 @@ fn editing_an_inline_input_keeps_its_row_and_following_content_stationary() -> R
     assert!(before.iter().all(Result::is_ok));
     assert_eq!(positions(&mut session), before);
     Ok(())
+}
+const INPUT_VIEWPORT_WIDTH: u32 = 620;
+const INPUT_VIEWPORT_HEIGHT: u32 = 900;
+fn start_input_row() -> Result<super::super::HtmlInteractiveSession, String> {
+    use super::super::{HtmlInteractiveSession, tests::test_error};
+    use crate::renderer::backends::html_browser::{HtmlBrowserSource, HtmlBrowserViewport};
+
+    let html = r#"<style>body{font-family:system-ui}label{display:block}</style>
+        <label id="row">名称<input id="name" placeholder="架空の名称"></label>
+        <div id="after">分類</div>"#;
+    let source = HtmlBrowserSource::new(html, "https://example.test/input").map_err(test_error)?;
+    let viewport = HtmlBrowserViewport::new(INPUT_VIEWPORT_WIDTH, INPUT_VIEWPORT_HEIGHT, 1.0)
+        .map_err(test_error)?;
+    HtmlInteractiveSession::start(source, viewport).map_err(test_error)
 }

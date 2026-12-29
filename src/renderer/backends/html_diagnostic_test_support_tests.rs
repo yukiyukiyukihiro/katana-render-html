@@ -19,20 +19,20 @@ fn poison<V>(capture: &Arc<EventCapture<V>>)
 where
     V: Visit + Default + Send + 'static,
 {
-    let capture = Arc::clone(capture);
+    let shared = Arc::clone(capture);
     let handle = std::thread::Builder::new()
         .name("poison-test".to_owned())
         .spawn(move || {
-            let Ok(_guard) = capture.events.lock() else {
-                return;
-            };
-            assert!(std::thread::current().name().is_none());
-        });
-    assert!(handle.is_ok());
-    let Ok(handle) = handle else {
-        return;
-    };
-    let _ = handle.join();
+            let _guard = shared
+                .events
+                .lock()
+                .expect("mutex starts in a healthy state");
+            /* WHY: ロック保持中に巻き戻し、障害後の記録方針を両方の呼び出し元で確かめる。 */
+            std::panic::resume_unwind(Box::new("intentional diagnostic fixture failure"));
+        })
+        .expect("failed to start mutex fixture");
+    assert!(handle.join().is_err());
+    assert!(capture.events.is_poisoned());
 }
 
 #[test]

@@ -42,7 +42,7 @@ fn supported_child(
     if child.display == taffy::style::Display::None {
         return true;
     }
-    // 文字の縦組み処理は画像を描画しないため、入れ子でも通常の描画経路に渡す。
+    /* WHY: 文字の縦組み処理は画像を描画しないため、入れ子でも通常の描画経路に渡す。 */
     let safe = !child.inline_atomic
         && !matches!(tag, "a" | "label" | "img")
         && !renderer.clickable_nodes.contains(&node_id)

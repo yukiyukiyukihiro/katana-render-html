@@ -50,9 +50,11 @@ def _reserved_paths() -> tuple[Path, ...]:
     references = os.environ.get("CARGO_CAPACITY_PROTECTED_REFS")
     if references is None:
         return ()
-    from cargo_capacity_guard import collect_protected_references
+    from html_production_capacity_api import load_shared_capacity_module
 
-    return tuple(Path(path).resolve() for path in collect_protected_references([], references))
+    capacity = load_shared_capacity_module("cargo_capacity_guard")
+
+    return tuple(Path(path).resolve() for path in capacity.collect_protected_references([], references))
 
 
 def retire_bundles(root: Path, active: str, retired: str, replacement: Path) -> bool:

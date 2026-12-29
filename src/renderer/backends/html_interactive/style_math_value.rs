@@ -1,4 +1,5 @@
 use super::super::super::constants::DEFAULT_FONT_SIZE;
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 pub(in crate::renderer::backends::html_interactive::style) fn css_relative_px(
     value: &str,
@@ -155,11 +156,7 @@ pub(in crate::renderer::backends::html_interactive::style) fn split_top_level_wh
 }
 
 fn css_scalar(value: &str) -> Option<f64> {
-    value
-        .trim()
-        .parse::<f64>()
-        .ok()
-        .filter(|value| value.is_finite())
+    parse_layout_value::<f64>(value.trim()).filter(|value| value.is_finite())
 }
 
 #[cfg(test)]

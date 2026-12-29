@@ -1,4 +1,5 @@
 use super::GradientStop;
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 const TOP_RIGHT_DEGREES: f32 = 45.0;
 const RIGHT_DEGREES: f32 = 90.0;
@@ -12,11 +13,7 @@ const PERCENT_MAXIMUM: f32 = 100.0;
 pub(super) fn gradient_direction(value: &str) -> Option<f32> {
     let value = value.trim().to_ascii_lowercase();
     if let Some(degrees) = value.strip_suffix("deg") {
-        return degrees
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .filter(|value| value.is_finite());
+        return parse_layout_value::<f32>(degrees.trim()).filter(|value| value.is_finite());
     }
     match value.as_str() {
         "to top" => Some(0.0),

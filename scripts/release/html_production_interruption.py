@@ -7,6 +7,10 @@ from dataclasses import dataclass
 class WorkerHostLoadExhausted(ValueError):
     """CPU負荷で採用できる試行が得られなかった。"""
 
+    def __init__(self, message: str, *, busy: bool = False) -> None:
+        super().__init__(message)
+        self.busy = busy
+
 
 class BatchBudgetExhausted(RuntimeError):
     """A bounded batch stopped before starting another measurement process."""

@@ -117,7 +117,7 @@ fn positioned_inputs(
         return None;
     }
     let mut widths = intrinsic::positioned_intrinsic_widths(element.children, style)?;
-    // 個々の文字を丸めると誤差が累積するため、行の集計後に収容できる最小のCSS幅にする。
+    /* WHY: 個々の文字を丸めると誤差が累積するため、行の集計後に収容できる最小のCSS幅にする。 */
     let enclosing_width =
         |value: f32| (value * CSS_LAYOUT_SUBPIXEL_SCALE).ceil() / CSS_LAYOUT_SUBPIXEL_SCALE;
     widths.min_content = enclosing_width(widths.min_content);

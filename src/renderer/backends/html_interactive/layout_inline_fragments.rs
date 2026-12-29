@@ -15,7 +15,7 @@ impl HtmlLayoutRenderer {
         node_id: u64,
         style: &'a CssStyle,
     ) -> InlinePaint<'a> {
-        // 行の途中でボックスを独立させると後続の文字が移動する。描画範囲だけを分ける。
+        /* WHY: 行の途中でボックスを独立させると後続の文字が移動する。描画範囲だけを分ける。 */
         let clip = if style.inset_clip.is_some() && style.inline_block && !style.inline_atomic {
             Some((self.begin_element_paint_scope(node_id, style), style))
         } else {
@@ -114,7 +114,7 @@ impl HtmlLayoutRenderer {
 }
 
 fn is_in_flow_fragment(element_box: &ElementBox) -> bool {
-    // 子の文字断片は既に各祖先へ登録済み。行頭の仮の断片で切り取り幅を広げない。
+    /* WHY: 子の文字断片は既に各祖先へ登録済み。行頭の仮の断片で切り取り幅を広げない。 */
     element_box.inline_fragments.is_empty()
         && element_box.participates_in_flow
         && element_box.width > 0.0

@@ -1,12 +1,12 @@
 [package]
 name = "katana-render-html"
 autotests = false
-version = "0.4.27"
+version = "0.4.28"
 edition = "2024"
 rust-version = "1.96.0"
 license = "MIT"
 description = "KatanA HTML rendering and browser sessions."
-repository = "https://github.com/HiroyukiFuruno/katana-render-html"
+repository = "https://github.com/yukiyukiyukihiro/katana-render-html"
 publish = ["crates-io"]
 
 [workspace]
@@ -42,10 +42,10 @@ name = "html_consumer"
 path = "tests/html_consumer.rs"
 
 [dependencies]
-katana-js-runtime = "0.1.2"
-katana-render-contract = "0.1.0"
-katana-render-support = "0.1.0"
-katana-svg-engine = "0.4.50"
+katana-js-runtime = "0.1.4"
+katana-render-contract = "0.1.1"
+katana-render-support = "0.1.1"
+katana-svg-engine = "0.4.54"
 base64 = "0.23"
 cssparser = "0.38"
 cssparser-color = "0.6.0"
@@ -79,12 +79,12 @@ xmltree = "0.12"
 nix = { version = "0.32.0", default-features = false, features = ["fs", "mount", "resource"] }
 
 [dev-dependencies]
-katana-render-support = { version = "0.1.0", features = ["test-support"] }
-katana-js-runtime = { version = "0.1.2", features = ["test-support"] }
+katana-render-support = { version = "0.1.1", features = ["test-support"] }
+katana-js-runtime = { version = "0.1.4", features = ["test-support"] }
 roxmltree = "0.21.3"
 rstest = { version = "0.29.1", default-features = false }
 rustybuzz = "0.20.1"
-katana-svg-engine = { version = "0.4.50", features = ["test-support"] }
+katana-svg-engine = { version = "0.4.54", features = ["test-support"] }
 tempfile = "3.27.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))'.dev-dependencies]
@@ -93,7 +93,7 @@ skia-safe = { version = "0.159.0", default-features = false, features = ["binary
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 core-foundation = "0.10.1"
 core-text = "22.0.0"
-katana-diagram-bridge = { version = "0.1.24", features = ["test-support"] }
+katana-diagram-bridge = { version = "0.1.28", features = ["test-support"] }
 read-fonts = { version = "0.47.0", default-features = false }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString", "CFURL"] }
 objc2-core-text = { version = "0.3.2", default-features = false, features = ["CTFont", "CTFontDescriptor", "CTFontManager", "CTFontTraits", "objc2-core-graphics"] }

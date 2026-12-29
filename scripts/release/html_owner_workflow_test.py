@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,7 +15,7 @@ class OwnerWorkflowTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         action_root = root / "node_modules/katana-render-validation/.github/actions/publish-crates"
         owners = json.loads((action_root / "release-owners.json").read_bytes())
-        owner = owners["HiroyukiFuruno/katana-render-html"]
+        owner = owners["yukiyukiyukihiro/katana-render-html"]
         self.assertCountEqual(owner["checks"], ["html-native.yml", "html-coverage.yml"])
         manual = "html-rendering-diagnostics.yml"
         read = """
@@ -43,6 +44,31 @@ class OwnerWorkflowTest(unittest.TestCase):
             self.assertNotIn("if", job)
         self.assertIn("html_block_overflow::", jobs["windows-clipping"]["steps"][-1]["run"])
         self.assertEqual(jobs["linux-rendering"]["steps"][-1]["uses"], "./.github/actions/html-visual")
+
+    def test_mac_proof_matches_the_pinned_workflow_and_rejects_scope_changes(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        data = json.loads((root / "package.json").read_bytes())
+        owner = "yukiyukiyukihiro"
+        package = "katana-render-validation"
+        prefix = f"github:{owner}/{package}#"
+        pin = data["devDependencies"][package].removeprefix(prefix)
+        self.assertRegex(pin, r"^[a-f0-9]{40}$")
+        workflow = Path(".github/workflows/html-native.yml")
+        original = (root / workflow).read_bytes()
+        self.assertIn(f"uses: {owner}/{package}/.github/actions/macos-proof@{pin}".encode(), original)
+        subprocess.run(["bun", "run", "macos-proof", "--check"], cwd=root, check=True)
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / workflow
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes(original.replace(b"macos-15", b"macos-latest"))
+            self.assertNotEqual(original, copy.read_bytes())
+            producer = root / "node_modules" / package / "scripts/macos_proof/collect_all.py"
+            result = subprocess.run(
+                ["python3", "-B", str(producer), "--repo", f"{owner}/katana-render-html", "--check"],
+                cwd=directory, capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("consumer workflow has not been reviewed", result.stderr)
 
     def test_linux_reference_checks_font_advance_before_comparison(self) -> None:
         # 複数行のシェル本体まで照合するため、実際のYAMLを展開する。

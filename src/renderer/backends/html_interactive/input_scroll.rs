@@ -9,6 +9,11 @@ impl HtmlInteractiveSession {
         }
         self.scroll_geometry.scroll_y = next_scroll;
         self.scroll_geometry.scroll_x = next_x;
+        /* WHY: スクリプトがなければ、座標を読むイベントやDOMを変更する監視処理はない。
+         * 最終描画がスクロール位置を補正し、交差情報とヒット領域も更新する。 */
+        if self.runtime.is_scriptless() {
+            return self.render_frame();
+        }
         self.refresh_scroll_layout()?;
         if self.sync_intersection_geometry_from_current_layout()? {
             /* WHY: Observer callbacks can mutate the DOM. The scroll listener

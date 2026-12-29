@@ -30,7 +30,7 @@ impl CssStyle {
     }
 
     pub(in super::super) fn document_root(width: f32, height: f32) -> Self {
-        // 言語による初期書体の選択は、部品の既定値や継承の下地を作る段階では行わない。
+        /* WHY: 言語による初期書体の選択は、部品の既定値や継承の下地を作る段階では行わない。 */
         let mut root = Self::browser_default_for_viewport(width, height);
         root.localize_font_family();
         root

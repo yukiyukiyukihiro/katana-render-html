@@ -9,7 +9,7 @@ type TestResult<T = ()> = Result<T, String>;
 const HTML_RUNTIME_HOST_BINDING_SOURCE: &str = concat!(
     include_str!("html_runtime/bridge.rs"),
     include_str!("html_runtime/script.rs"),
-    include_str!("html_runtime/dom_bootstrap.js"),
+    include_str!(concat!(env!("OUT_DIR"), "/dom_bootstrap.js")),
 );
 const DOM_EVENT_CONTRACT_DOCUMENT: &str = r#"<div id=parent><a id=link href="/next" onclick="document.getElementById('status').textContent += 'inline|'">Open</a></div><p id=status></p><script>
 const parent = document.getElementById('parent');

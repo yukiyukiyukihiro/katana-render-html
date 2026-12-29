@@ -20,26 +20,8 @@ impl HtmlLayoutRenderer {
         element: ElementRenderContext<'_>,
         layout: ControlLayout<'_>,
     ) {
-        let mut frame;
-        let paint_style = if self
-            .input_author_frame_sources
-            .contains_key(&element.node_id)
-            || layout.style.appearance_none
-            || layout.style.background.as_deref() != Some("#efefef")
-            || layout.style.border.as_deref() != Some("#767676")
-        {
-            layout.style
-        } else {
-            // 標準ボタンは寸法計算に両端2pxを使い、外周の1pxだけを塗る。
-            frame = layout.style.clone();
-            frame.border_width = 1.0;
-            // 無効時は標準の枠と面だけを淡くする。文字色と透明度はカスケードの結果を保つ。
-            if attribute(element.attributes, "disabled").is_some() {
-                frame.background = Some("#eeeeee".to_owned());
-                frame.border = Some("#d0d0d0".to_owned());
-            }
-            &frame
-        };
+        let frame = standard_button_frame(self, element, layout.style);
+        let paint_style = frame.as_ref().unwrap_or(layout.style);
         self.paint_box(layout.x, layout.y, layout.width, layout.height, paint_style);
         self.paint_button_text(element.children, layout);
         self.push_target(
@@ -98,6 +80,31 @@ impl HtmlLayoutRenderer {
     }
 }
 
+fn standard_button_frame(
+    renderer: &HtmlLayoutRenderer,
+    element: ElementRenderContext<'_>,
+    style: &CssStyle,
+) -> Option<CssStyle> {
+    if renderer
+        .input_author_frame_sources
+        .contains_key(&element.node_id)
+        || style.appearance_none
+        || style.background.as_deref() != Some("#efefef")
+        || style.border.as_deref() != Some("#767676")
+    {
+        return None;
+    }
+    /* WHY: 標準ボタンは寸法計算に両端2pxを使い、外周の1pxだけを塗る。 */
+    let mut frame = style.clone();
+    frame.border_width = 1.0;
+    /* WHY: 無効時は標準の枠と面だけを淡くし、文字色と透明度はカスケードの結果を保つ。 */
+    if attribute(element.attributes, "disabled").is_some() {
+        frame.background = Some("#eeeeee".to_owned());
+        frame.border = Some("#d0d0d0".to_owned());
+    }
+    Some(frame)
+}
+
 fn button_text_layout(text: &str, layout: ControlLayout<'_>) -> ControlTextLayout {
     let mut text_layout = ControlTextLayout {
         x: layout.x + layout.style.border_left_width() + layout.style.padding_left,
@@ -109,7 +116,7 @@ fn button_text_layout(text: &str, layout: ControlLayout<'_>) -> ControlTextLayou
         return text_layout;
     };
 
-    // 匿名のフレックス項目の幅を文字幅に限定し、ボタン既定の中央揃えが再び効くのを防ぐ。
+    /* WHY: 匿名のフレックス項目の幅を文字幅に限定し、ボタン既定の中央揃えが再び効くのを防ぐ。 */
     let measured_width = text_width(text, layout.style).min(text_layout.width);
     if horizontal_centered {
         text_layout.x += (text_layout.width - measured_width) / 2.0;

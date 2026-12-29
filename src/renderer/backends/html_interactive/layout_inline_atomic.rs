@@ -17,14 +17,7 @@ impl HtmlLayoutRenderer {
         inline: &mut InlineFlowState,
     ) {
         let input = input_style(node, inherited);
-        let is_inline_image = matches!(
-            node,
-            HtmlDocumentNode::Element { tag, .. } if tag == "img"
-        );
-        // 静的位置だけを渡し、保留中の空白や通常の行の幅・高さは消費しない。
-        if input.as_ref().is_some_and(CssStyle::is_out_of_flow)
-            || super::InlineMeasurement::is_positioned_image(node, inherited)
-        {
+        if Self::positioned_inline(node, inherited, input.as_ref()) {
             self.render_node(
                 node,
                 inline.cursor_x,
@@ -35,12 +28,43 @@ impl HtmlLayoutRenderer {
             );
             return;
         }
+        self.render_in_flow_atomic(
+            node,
+            (inline_width, containing_inline_size),
+            inherited,
+            details,
+            inline,
+            input.as_ref(),
+        );
+    }
+    fn positioned_inline(
+        node: &HtmlDocumentNode,
+        inherited: &CssStyle,
+        input: Option<&CssStyle>,
+    ) -> bool {
+        /* WHY: 静的位置だけを渡し、保留中の空白や通常の行の幅・高さは消費しない。 */
+        input.is_some_and(CssStyle::is_out_of_flow)
+            || super::InlineMeasurement::is_positioned_image(node, inherited)
+    }
+    fn render_in_flow_atomic(
+        &mut self,
+        node: &HtmlDocumentNode,
+        (inline_width, containing_inline_size): (f32, f32),
+        inherited: &CssStyle,
+        details: DetailsContext,
+        inline: &mut InlineFlowState,
+        input: Option<&CssStyle>,
+    ) {
+        let is_inline_image = matches!(
+            node,
+            HtmlDocumentNode::Element { tag, .. } if tag == "img"
+        );
         advance_pending_inline_space(inline, inherited);
         prepare_atomic_line(inline, inline_width);
         let element_box_start = self.element_boxes.len();
         let origin_x = inline.cursor_x + inline.mixed_line_offset(0);
-        let atomic_y = atomic_line_y(node, inherited, inline, input.as_ref());
-        // 画像の描画側は元の包含幅から割合指定を解決する。確定した画像幅を再度掛けない。
+        let atomic_y = atomic_line_y(node, inherited, inline, input);
+        /* WHY: 画像の描画側は元の包含幅から割合指定を解決する。確定した画像幅を再度掛けない。 */
         let layout_width = if is_inline_image {
             containing_inline_size
         } else {
@@ -53,13 +77,28 @@ impl HtmlLayoutRenderer {
                 LayoutContext::new(origin_x, atomic_y, layout_width, inherited, details),
                 containing_inline_size,
             ));
-        // 画像の下端は基準線なので、画像だけの行でも基準線の下にある領域を確保する。
-        if is_inline_image {
+        self.finish_inline_atomic(
+            inline,
+            inherited,
+            element_box_start,
+            is_inline_image.then_some(origin_x + inline_width),
+            inline_width,
+        );
+    }
+    fn finish_inline_atomic(
+        &mut self,
+        inline: &mut InlineFlowState,
+        inherited: &CssStyle,
+        element_box_start: usize,
+        image_right: Option<f32>,
+        inline_width: f32,
+    ) {
+        /* WHY: 画像の下端は基準線なので、画像だけの行でも基準線の下にある領域を確保する。 */
+        if image_right.is_some() {
             inline.bottom = inline
                 .bottom
                 .max(inline.y + inline.line_advance(1, inherited));
         }
-        let image_right = is_inline_image.then_some(origin_x + inline_width);
         self.record_inline_atomic_fragment(element_box_start, image_right);
         inline.cursor_x += inline_width;
         inline.has_items = true;
@@ -83,7 +122,7 @@ impl HtmlLayoutRenderer {
             element_box.height,
         );
         self.record_inline_fragment(x, y, width, height);
-        // 親の範囲は右余白まで含む。画像の切り取りに使う矩形は広げない。
+        /* WHY: 親の範囲は右余白まで含む。画像の切り取りに使う矩形は広げない。 */
         if let Some(right) = image_right
             && right > x + width + LAYOUT_FLOAT_EPSILON
         {
@@ -143,22 +182,5 @@ fn replaced_control_height(style: &CssStyle) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{CssStyle, HtmlDocumentNode, replaced_control_height};
-
-    #[test]
-    fn input_replaced_control_uses_its_outer_height_for_baseline_alignment() {
-        let node = HtmlDocumentNode::Element {
-            node_id: 1,
-            tag: "input".to_string(),
-            attributes: Vec::new(),
-            children: Vec::new(),
-        };
-        assert_eq!(
-            super::input_style(&node, &CssStyle::browser_default())
-                .as_ref()
-                .map(replaced_control_height),
-            Some(21.0)
-        );
-    }
-}
+#[path = "layout_inline_atomic_tests.rs"]
+mod tests;

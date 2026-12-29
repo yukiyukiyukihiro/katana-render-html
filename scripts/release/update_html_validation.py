@@ -1,4 +1,4 @@
-"""Keep the publication workflow on the same revision as the validation tools."""
+"""Keep HTML validation workflow pins on the package revision."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,12 @@ import re
 import sys
 from pathlib import Path
 
-_ACTION = b"HiroyukiFuruno/katana-render-validation/.github/actions/publish-crates"
-_PACKAGE_PREFIX = b"github:HiroyukiFuruno/katana-render-validation#"
+_OWNER = b"yukiyukiyukihiro/katana-render-validation"
+_ACTIONS = {
+    "html-native.yml": _OWNER + b"/.github/actions/macos-proof",
+    "publish-crates.yml": _OWNER + b"/.github/actions/publish-crates",
+}
+_PACKAGE_PREFIX = b"github:" + _OWNER + b"#"
 _SHA = re.compile(r"[0-9a-f]{40}\Z")
 
 
@@ -35,15 +39,14 @@ def _validate_package(package: bytes, revision: str) -> None:
         raise ValueError("katana-render-validation must point to the requested revision")
 
 
-def align_action(workflow: bytes, package: bytes, revision: str) -> bytes:
-    """Return workflow with its sole owned action pin aligned to ``revision``."""
+def _align_one(workflow: bytes, action: bytes, revision: str) -> bytes:
     if _SHA.fullmatch(revision) is None:
         raise ValueError("revision must be a 40-character lowercase SHA")
-    _validate_package(package, revision)
-    if workflow.count(_ACTION) != 1:
+    if workflow.count(action) != 1:
         raise ValueError("workflow has ambiguous validation action references")
+    prefix = rb"- id: local\r?\n[ \t]+continue-on-error: true\r?\n[ \t]+uses: " if action == _ACTIONS["html-native.yml"] else rb"- uses: "
     pattern = re.compile(
-        rb"(?m)^([ \t]*- uses: " + re.escape(_ACTION) + rb"@)([0-9a-f]{40})([ \t]*)(\r?\n|$)"
+        rb"(?m)^([ \t]*" + prefix + re.escape(action) + rb"@)([0-9a-f]{40})([ \t]*)(\r?\n|$)"
     )
     matches = list(pattern.finditer(workflow))
     if len(matches) != 1:
@@ -52,21 +55,39 @@ def align_action(workflow: bytes, package: bytes, revision: str) -> bytes:
     return workflow[:match.start(2)] + revision.encode("ascii") + workflow[match.end(2):]
 
 
+def align_action(workflow: bytes, package: bytes, revision: str) -> bytes:
+    """Return one workflow with its owned action pin aligned to ``revision``."""
+    if _SHA.fullmatch(revision) is None:
+        raise ValueError("revision must be a 40-character lowercase SHA")
+    _validate_package(package, revision)
+    actions = [action for action in _ACTIONS.values() if action in workflow]
+    if len(actions) != 1:
+        raise ValueError("workflow must contain one known validation action")
+    return _align_one(workflow, actions[0], revision)
+
+
 def update(root: Path, revision: str) -> None:
     """Synchronize the two fixed HTML release files without following symlinks."""
     root = root.resolve(strict=True)
-    workflow_path = root / ".github/workflows/publish-crates.yml"
+    workflow_paths = [root / ".github/workflows" / name for name in _ACTIONS]
     package_path = root / "package.json"
-    paths = (workflow_path, package_path)
+    paths = (*workflow_paths, package_path)
     if any(path.is_symlink() or path.resolve() != path for path in paths):
         raise ValueError("fixed update paths must not be symlinks")
-    workflow = workflow_path.read_bytes()
     package = package_path.read_bytes()
-    updated = align_action(workflow, package, revision)
-    if updated != workflow:
-        if workflow_path.resolve() != workflow_path:
-            raise ValueError("workflow path became a symlink")
-        workflow_path.write_bytes(updated)
+    workflows = {path: path.read_bytes() for path in workflow_paths}
+    _validate_package(package, revision)
+    updated = {}
+    for path, value in workflows.items():
+        expected = _ACTIONS[path.name]
+        if any(other in value for other in _ACTIONS.values() if other != expected):
+            raise ValueError("unexpected validation action in workflow")
+        updated[path] = _align_one(value, expected, revision)
+    for path, value in updated.items():
+        if value != workflows[path]:
+            if path.is_symlink() or path.resolve() != path:
+                raise ValueError("workflow path became a symlink")
+            path.write_bytes(value)
 
 
 def main(argv: list[str] | None = None) -> None:

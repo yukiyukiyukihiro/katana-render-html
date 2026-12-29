@@ -9,7 +9,7 @@ impl HtmlLayoutRenderer {
         layout: LayoutContext<'_>,
     ) -> f32 {
         match element.tag {
-            // 画面の最小範囲は scrollable_extent が決める。要素自身の寸法は CSS に従う。
+            /* WHY: 画面の最小範囲は scrollable_extent が決める。要素自身の寸法は CSS に従う。 */
             "html" | "body" | "main" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" => {
                 self.render_container_element(element.children, layout)
             }

@@ -2,14 +2,7 @@ use super::{CssStyle, HtmlDocumentNode, InlineEvent, VerticalInlinePlan};
 
 #[test]
 fn vertical_child_reserves_its_own_column_without_stretching_an_auto_height_parent() {
-    let style = CssStyle::from_element(
-        "div",
-        &[(
-            "style".into(),
-            "writing-mode:vertical-lr;font-size:16px;line-height:20px".into(),
-        )],
-        &CssStyle::browser_default(),
-    );
+    let style = vertical_style();
     let paragraph = |node_id, constraints: &str| HtmlDocumentNode::Element {
         node_id,
         tag: "p".into(),
@@ -35,6 +28,16 @@ fn vertical_child_reserves_its_own_column_without_stretching_an_auto_height_pare
     assert_eq!((index, containing_width, center_offset), (1, 120.0, 15.0));
     let fixed = VerticalInlinePlan::for_container(&nodes[1..], &style, 100.0, 120.0, true);
     assert_eq!(fixed.height(), 30.0);
+}
+fn vertical_style() -> CssStyle {
+    CssStyle::from_element(
+        "div",
+        &[(
+            "style".into(),
+            "writing-mode:vertical-lr;font-size:16px;line-height:20px".into(),
+        )],
+        &CssStyle::browser_default(),
+    )
 }
 
 #[test]

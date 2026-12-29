@@ -125,8 +125,8 @@ fn select_width(
 }
 
 fn select_intrinsic_inset(native_arrow: bool) -> f32 {
-    // Linux の Blink は矢印側の余白と、文字側の内部余白を別々に確保する。
-    // 著者指定の padding はその外側に加算し、明示幅や appearance:none には加えない。
+    /* WHY: Linux の Blink は矢印側の余白と、文字側の内部余白を別々に確保する。 */
+    /* WHY: 著者指定の padding はその外側に加算し、明示幅や appearance:none には加えない。 */
     let leading = if cfg!(target_os = "linux") && native_arrow {
         SELECT_TEXT_PADDING
     } else {

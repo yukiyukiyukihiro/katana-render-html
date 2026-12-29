@@ -16,6 +16,18 @@ impl VerticalInlinePlan {
         nodes: &[HtmlDocumentNode],
     ) {
         let mode = layout.style.text_flow.writing_mode;
+        let center = |item| origin.0 + self.columns.column_center(item, width, mode);
+        self.paint_events(renderer, origin, layout, nodes, center);
+    }
+
+    fn paint_events(
+        &self,
+        renderer: &mut HtmlLayoutRenderer,
+        origin: (f32, f32),
+        layout: LayoutContext<'_>,
+        nodes: &[HtmlDocumentNode],
+        center: impl Fn(ColumnItem) -> f32,
+    ) {
         let mut owners = Vec::new();
         for event in &self.events {
             match event {
@@ -25,38 +37,30 @@ impl VerticalInlinePlan {
                     containing_width,
                     center_offset,
                 } => {
-                    let center = origin.0 + self.columns.column_center(*item, width, mode);
-                    let x = center - *center_offset;
-                    let (dx, dy) = layout.static_flow_offset;
-                    let child = LayoutContext::new(
-                        x,
-                        origin.1,
-                        *containing_width,
-                        layout.style,
-                        layout.details,
-                    )
-                    .with_static_flow_offset(dx, dy);
+                    let x = center(*item) - *center_offset;
+                    let child = child_context(layout, x, origin.1, *containing_width);
                     renderer.render_node_with_layout_context(&nodes[*index], child);
                 }
-                InlineEvent::Enter(node_id, style) => {
-                    owners.push(renderer.begin_inline_paint(*node_id, style));
+                InlineEvent::Enter(id, style) => {
+                    owners.push(renderer.begin_inline_paint(*id, style))
                 }
-                InlineEvent::Leave(node_id) => {
-                    renderer.finish_inline_paint(owners.pop(), *node_id, origin);
-                }
+                InlineEvent::Leave(id) => renderer.finish_inline_paint(owners.pop(), *id, origin),
                 InlineEvent::Text {
                     text,
                     style,
                     item,
                     sideways,
                 } => {
-                    let center = origin.0 + self.columns.column_center(*item, width, mode);
-                    let top = origin.1 + item.inline_start;
-                    paint_fragment(renderer, text, (center, top), style, *item, *sideways);
+                    let position = (center(*item), origin.1 + item.inline_start);
+                    paint_fragment(renderer, text, position, style, *item, *sideways);
                 }
             }
         }
     }
+}
+fn child_context(layout: LayoutContext<'_>, x: f32, y: f32, width: f32) -> LayoutContext<'_> {
+    let (dx, dy) = layout.static_flow_offset;
+    LayoutContext::new(x, y, width, layout.style, layout.details).with_static_flow_offset(dx, dy)
 }
 
 fn paint_fragment(

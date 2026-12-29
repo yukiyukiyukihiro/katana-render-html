@@ -1,3 +1,6 @@
+const OPAQUE_CHANNEL: u8 = 255;
+const MIXED_CHANNEL: u8 = 128;
+
 use crate::{HtmlBrowserInput, HtmlBrowserSession, HtmlBrowserSource, HtmlBrowserViewport};
 
 const VIEWPORT_WIDTH: u32 = 32;
@@ -133,15 +136,15 @@ fn assert_gradient_endpoints(
     let top = pixel(frame, 1, 0)?;
     let bottom = pixel(frame, 1, VIEWPORT_HEIGHT - 1)?;
     if !scrolled {
-        assert_channel_near(top[0], 255, "initial top red");
+        assert_channel_near(top[0], OPAQUE_CHANNEL, "initial top red");
         assert_channel_near(top[2], 0, "initial top blue");
-        assert_channel_near(bottom[0], 128, "initial bottom red");
-        assert_channel_near(bottom[2], 128, "initial bottom blue");
+        assert_channel_near(bottom[0], MIXED_CHANNEL, "initial bottom red");
+        assert_channel_near(bottom[2], MIXED_CHANNEL, "initial bottom blue");
     } else {
-        assert_channel_near(top[0], 128, "scrolled top red");
-        assert_channel_near(top[2], 128, "scrolled top blue");
+        assert_channel_near(top[0], MIXED_CHANNEL, "scrolled top red");
+        assert_channel_near(top[2], MIXED_CHANNEL, "scrolled top blue");
         assert_channel_near(bottom[0], 0, "scrolled bottom red");
-        assert_channel_near(bottom[2], 255, "scrolled bottom blue");
+        assert_channel_near(bottom[2], OPAQUE_CHANNEL, "scrolled bottom blue");
     }
     assert_eq!(top[3], 255);
     assert_eq!(bottom[3], 255);

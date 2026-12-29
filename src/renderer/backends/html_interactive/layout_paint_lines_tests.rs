@@ -1,3 +1,13 @@
+const BOLD_WEIGHT: u16 = 700;
+const SNAP_VIEWPORT_WIDTH: u32 = 620;
+const SNAP_VIEWPORT_HEIGHT: u32 = 900;
+const SNAP_SCROLL_Y: f32 = 0.25;
+const SNAP_TEXT_X: f32 = 92.25;
+const SNAP_TEXT_WIDTH: f32 = 200.0;
+const SNAP_TEXT_Y: f32 = 104.75;
+const WRAPPED_TEXT_X: f32 = 41.25;
+const WRAPPED_TEXT_Y: f32 = 424.69;
+
 use super::super::{
     document::{WrappedLineBreak, WrappedTextLine},
     layout::HtmlLayoutRenderer,
@@ -62,7 +72,7 @@ fn typography_test_style() -> CssStyle {
     let mut style = CssStyle::browser_default();
     style.text_align = CssTextAlign::End;
     style.letter_spacing = 1.0;
-    style.font_weight = 700;
+    style.font_weight = BOLD_WEIGHT;
     style.italic = true;
     style.underline = true;
     style.font_family =
@@ -119,36 +129,52 @@ fn font_style_helpers_emit_expected_markers() {
 #[test]
 fn horizontal_text_snaps_only_the_painted_baseline_in_device_pixels() {
     for (scale, expected) in [(1.0, "105"), (2.0, "104.5")] {
-        let viewport = HtmlBrowserViewport {
-            width: 620,
-            height: 900,
-            device_scale_factor: scale,
-        };
-        let mut renderer = HtmlLayoutRenderer::new(viewport, 0.25, &HashMap::new(), None);
-        let mut style = CssStyle::browser_default();
-        style.text_baseline_offset = Some(style.font_size);
-        renderer.paint_text_lines(&["Toggle panel".into()], 92.25, 200.0, 104.75, &style);
-        assert!(
-            renderer
-                .svg
-                .contains(&format!(r#"<text x="92.25" y="{expected}""#))
-        );
-        renderer.paint_text_line_with_word_spacing(
-            "two words",
-            41.25,
-            424.69,
-            &style,
-            100.0,
-            Some(0.25),
-        );
-        let wrapped_y = if scale == 1.0 { "424" } else { "424.5" };
-        assert!(
-            renderer
-                .svg
-                .contains(&format!(r#"<text x="41.25" y="{wrapped_y}""#))
-        );
-        assert_eq!(renderer.scroll_y, 0.25);
+        assert_horizontal_snap(scale, expected);
     }
+}
+fn assert_horizontal_snap(scale: f32, expected: &str) {
+    let viewport = HtmlBrowserViewport {
+        width: SNAP_VIEWPORT_WIDTH,
+        height: SNAP_VIEWPORT_HEIGHT,
+        device_scale_factor: scale,
+    };
+    let mut renderer = HtmlLayoutRenderer::new(viewport, SNAP_SCROLL_Y, &HashMap::new(), None);
+    let mut style = CssStyle::browser_default();
+    style.text_baseline_offset = Some(style.font_size);
+    assert_primary_snap(&mut renderer, &style, expected);
+    assert_wrapped_snap(&mut renderer, &style, scale);
+    assert_eq!(renderer.scroll_y, SNAP_SCROLL_Y);
+}
+fn assert_primary_snap(renderer: &mut HtmlLayoutRenderer, style: &CssStyle, expected: &str) {
+    renderer.paint_text_lines(
+        &["Toggle panel".into()],
+        SNAP_TEXT_X,
+        SNAP_TEXT_WIDTH,
+        SNAP_TEXT_Y,
+        style,
+    );
+    assert!(
+        renderer
+            .svg
+            .contains(&format!(r#"<text x="{SNAP_TEXT_X}" y="{expected}""#))
+    );
+}
+
+fn assert_wrapped_snap(renderer: &mut HtmlLayoutRenderer, style: &CssStyle, scale: f32) {
+    renderer.paint_text_line_with_word_spacing(
+        "two words",
+        WRAPPED_TEXT_X,
+        WRAPPED_TEXT_Y,
+        style,
+        100.0,
+        Some(SNAP_SCROLL_Y),
+    );
+    let wrapped_y = if scale == 1.0 { "424" } else { "424.5" };
+    assert!(
+        renderer
+            .svg
+            .contains(&format!(r#"<text x="41.25" y="{wrapped_y}""#))
+    );
 }
 
 #[test]

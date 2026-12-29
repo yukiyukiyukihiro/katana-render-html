@@ -1,3 +1,5 @@
+const CHANNEL_CONTRAST: u8 = 10;
+
 use super::tests::support::{element_box, start_with_viewport};
 use crate::{HtmlBrowserSession, HtmlBrowserSource, HtmlBrowserViewport};
 
@@ -141,8 +143,8 @@ fn colored_pixels(frame: &crate::HtmlBrowserFrame, color: Color) -> Vec<(u32, u3
                 return false;
             };
             match color {
-                Color::Red => pixel[0] > pixel[2].saturating_add(10),
-                Color::Blue => pixel[2] > pixel[0].saturating_add(10),
+                Color::Red => pixel[0] > pixel[2].saturating_add(CHANNEL_CONTRAST),
+                Color::Blue => pixel[2] > pixel[0].saturating_add(CHANNEL_CONTRAST),
             }
         })
         .collect()

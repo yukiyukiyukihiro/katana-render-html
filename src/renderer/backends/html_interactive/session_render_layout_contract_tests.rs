@@ -31,3 +31,22 @@ fn traced_space_all_refresh_preserves_real_frame_and_reports_existing_flow_stati
     );
     Ok(())
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn navigation_geometry_uses_the_same_native_faces_as_the_frame() -> Result<(), HtmlBrowserError> {
+    let html = "<body style='margin:0;font:18px system-ui'><p>第一節 日本語の見出し</p><h1 id='target'>第二節</h1></body>";
+    let mut session = HtmlInteractiveSession::start(
+        HtmlBrowserSource::new(html, "https://example.test/anchor.html")?,
+        HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0)?,
+    )?;
+    let geometry = session.layout()?;
+    let frame = session
+        .font_cache
+        .clone()
+        .with_frame(|| session.traced_layout(session.generation + 1))?;
+    assert!(frame.anchor_positions.contains_key("target"));
+    assert_eq!(geometry.anchor_positions, frame.anchor_positions);
+    assert_eq!(geometry.svg, frame.svg);
+    Ok(())
+}

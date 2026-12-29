@@ -85,3 +85,17 @@ fn empty_lines_skip_paint_but_keep_spacing_and_whitespace() -> Result<(), String
     assert_eq!(renderer.svg.matches("<text").count(), 5);
     Ok(())
 }
+
+#[test]
+fn justified_soft_wrap_without_spaces_paints_without_word_spacing() {
+    let (mut renderer, mut style) = test_layout();
+    style.text_align = super::CssTextAlign::Justify;
+    let lines = [super::WrappedTextLine {
+        text: "single".into(),
+        break_kind: super::WrappedLineBreak::SoftWrap,
+    }];
+    let layout = super::WrappedLineLayout::new(&lines, &style);
+    renderer.paint_wrapped_text_lines(&layout, 0.0, VIEWPORT_WIDTH as f32, TEXT_BASELINE);
+    assert!(renderer.svg.contains(">single</text>"));
+    assert!(!renderer.svg.contains("word-spacing="));
+}

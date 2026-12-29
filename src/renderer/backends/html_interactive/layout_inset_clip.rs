@@ -2,6 +2,12 @@ use super::super::layout::HtmlLayoutRenderer;
 use super::super::style::CssStyle;
 use super::super::types::OverflowClip;
 
+const CORNER_COUNT: usize = 4;
+const TOP_LEFT: usize = 0;
+const TOP_RIGHT: usize = 1;
+const BOTTOM_RIGHT: usize = 2;
+const BOTTOM_LEFT: usize = 3;
+
 impl HtmlLayoutRenderer {
     pub(in crate::renderer::backends::html_interactive) fn inset_clip(
         &mut self,
@@ -31,7 +37,7 @@ impl HtmlLayoutRenderer {
         let radii = std::array::from_fn(|i| (horizontal[i] * factor, vertical[i] * factor));
         let clip =
             OverflowClip::new(node_id, x, y, width, height, 0.0, 0.0).with_corner_radii(radii);
-        // clip-path は自身の背景と固定配置の子孫にも適用し、レイアウト寸法は変えない。
+        /* WHY: clip-path は自身の背景と固定配置の子孫にも適用し、レイアウト寸法は変えない。 */
         for item in items {
             item.overflow_clips.push(clip);
         }
@@ -48,13 +54,13 @@ fn clipped_axis(origin: f32, extent: f32, near: f32, far: f32) -> (f32, f32) {
     }
 }
 
-fn corner_scale(width: f32, height: f32, x: [f32; 4], y: [f32; 4]) -> f32 {
+fn corner_scale(width: f32, height: f32, x: [f32; CORNER_COUNT], y: [f32; CORNER_COUNT]) -> f32 {
     let mut factor = 1.0_f32;
     for (sum, extent) in [
-        (x[0] + x[1], width),
-        (x[2] + x[3], width),
-        (y[0] + y[3], height),
-        (y[1] + y[2], height),
+        (x[TOP_LEFT] + x[TOP_RIGHT], width),
+        (x[BOTTOM_RIGHT] + x[BOTTOM_LEFT], width),
+        (y[TOP_LEFT] + y[BOTTOM_LEFT], height),
+        (y[TOP_RIGHT] + y[BOTTOM_RIGHT], height),
     ] {
         if sum > extent {
             factor = factor.min(extent / sum);

@@ -1,4 +1,5 @@
 use super::*;
+use crate::renderer::backends::html_interactive::parse_layout_value;
 
 const STATIC_POSITION_FLEX: (f32, f32, f32, f32) = (90.0, 40.0, 20.0, 20.0);
 const STATIC_POSITION_GRID: (f32, f32, f32, f32) = (0.0, 140.0, 20.0, 20.0);
@@ -58,8 +59,8 @@ fn marker_position(svg: &str, item: &ElementBox) -> Result<Option<(f32, f32)>, S
         {
             return None;
         }
-        let x = node.attribute("x")?.parse::<f32>().ok()?;
-        let y = node.attribute("y")?.parse::<f32>().ok()?;
+        let x = parse_layout_value::<f32>(node.attribute("x")?)?;
+        let y = parse_layout_value::<f32>(node.attribute("y")?)?;
         (x >= item.x - MARKER_GUTTER && x < item.x && y >= item.y && y <= item.y + item.height)
             .then_some((x, y))
     }))
