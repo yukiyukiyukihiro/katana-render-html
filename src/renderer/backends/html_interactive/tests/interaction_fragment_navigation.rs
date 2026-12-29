@@ -154,3 +154,26 @@ fn scripted_links_do_not_reuse_anchor_positions() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn an_input_prevents_anchor_reuse_before_and_after_focus() -> TestResult {
+    let mut session = start("<input id=field><div id=dest>Destination</div>")?;
+    assert!(!session.input_values.is_empty());
+    assert!(session.published_anchors.contains_key("dest"));
+    assert_eq!(
+        session
+            .published_anchor_position("dest")
+            .map_err(to_string)?,
+        None
+    );
+    click_element(&mut session, "field")?;
+    assert!(session.focused_input.is_some());
+    assert!(session.published_anchors.contains_key("dest"));
+    assert_eq!(
+        session
+            .published_anchor_position("dest")
+            .map_err(to_string)?,
+        None
+    );
+    Ok(())
+}

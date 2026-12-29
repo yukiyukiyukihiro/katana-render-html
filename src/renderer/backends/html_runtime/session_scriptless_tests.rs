@@ -148,3 +148,14 @@ fn assert_scriptless_navigation(session: &mut StaticHtmlRuntimeSession) -> Resul
 fn test_error(error: impl std::fmt::Debug) -> String {
     format!("{error:?}")
 }
+
+#[test]
+fn scriptless_scroll_dispatch_preserves_the_snapshot_without_an_isolate() -> Result<(), String> {
+    let mut session = start("<p id=content>Plain</p>")?;
+    let before = session.snapshot().map_err(test_error)?;
+    let dispatch = session.dispatch_window_scroll().map_err(test_error)?;
+    assert_eq!(dispatch.content, before);
+    assert!(dispatch.navigation.is_none());
+    assert!(session.isolate.is_none());
+    Ok(())
+}

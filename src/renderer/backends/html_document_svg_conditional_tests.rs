@@ -62,6 +62,9 @@ const UNSUPPORTED_FLEX_LABEL_VARIANTS: &[(&str, &str)] = &[
         "<foreignObject requiredExtensions=\"unsupported\"",
     ),
     ("padding-top:35px", "padding-top:55px"),
+    ("padding-top:35px", "padding-top:badpx"),
+    ("height:1px", "height:badpx"),
+    (r#"y="32""#, r#"y="bad""#),
     ("<text x=\"45\"", "<text x=\"41\""),
     (
         "<div style=\"display:flex",

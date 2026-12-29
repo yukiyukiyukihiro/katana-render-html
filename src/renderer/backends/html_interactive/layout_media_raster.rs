@@ -1,7 +1,5 @@
 const GIF_PREFIX_BASE64: usize = 16;
-const GIF_WIDTH_OFFSET: usize = 6;
-const GIF_HEIGHT_OFFSET: usize = 8;
-const GIF_SIZE_END: usize = 10;
+const GIF_SIGNATURE_LEN: usize = 6;
 const INITIAL_HEADER_LIMIT: usize = 4096;
 const HEADER_GROWTH: usize = 4;
 
@@ -32,21 +30,13 @@ fn gif_dimensions(source: &str) -> Option<(f32, f32)> {
     let header = base64::engine::general_purpose::STANDARD
         .decode(encoded.get(..GIF_PREFIX_BASE64)?)
         .ok()?;
-    if !matches!(header.get(..6)?, b"GIF87a" | b"GIF89a") {
+    let (signature, screen) = header.split_at_checked(GIF_SIGNATURE_LEN)?;
+    if !matches!(signature, b"GIF87a" | b"GIF89a") {
         return None;
     }
-    let width = u16::from_le_bytes(
-        header
-            .get(GIF_WIDTH_OFFSET..GIF_HEIGHT_OFFSET)?
-            .try_into()
-            .ok()?,
-    );
-    let height = u16::from_le_bytes(
-        header
-            .get(GIF_HEIGHT_OFFSET..GIF_SIZE_END)?
-            .try_into()
-            .ok()?,
-    );
+    let &[width_lo, width_hi, height_lo, height_hi] = screen.first_chunk()?;
+    let width = u16::from_le_bytes([width_lo, width_hi]);
+    let height = u16::from_le_bytes([height_lo, height_hi]);
     (width > 0 && height > 0).then_some((f32::from(width), f32::from(height)))
 }
 

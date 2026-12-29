@@ -53,6 +53,8 @@ fn selector_parser_rejects_invalid_suffixes_and_attributes() {
         ".bad!",
         "bad!",
         "li:nth-child(broken)",
+        "li:nth-child(1.5)",
+        "li:nth-child(2n+1.5)",
         "li:nth-child(2):nth-child(3)",
         "[data-state",
         "[data!=ready]",

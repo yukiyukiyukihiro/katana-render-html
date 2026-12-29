@@ -16,6 +16,8 @@ fn gif_canvas_uses_little_endian_dimensions_and_rejects_invalid_headers() {
     for signature in [b"GIF87a", b"GIF89a"] {
         let header = [signature.as_slice(), &[7, 1, 5, 2, 0, 0]].concat();
         assert_eq!(gif_dimensions(&encode(&header)), Some((263.0, 517.0)));
+        assert_eq!(gif_dimensions(&encode(&header[..10])), Some((263.0, 517.0)));
+        assert_eq!(gif_dimensions(&encode(&header[..9])), None);
     }
     for invalid in [
         b"GIF".as_slice(),
