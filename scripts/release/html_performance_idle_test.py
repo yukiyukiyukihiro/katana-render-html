@@ -50,6 +50,21 @@ class IdleProductionTest(unittest.TestCase):
             (self.root / "1", previous), (self.root / "2", self.root / "1")])
         self.receipt.assert_called_once_with(self.root / "1" / "batch-receipt.json")
 
+    def test_empty_interruption_does_not_replace_previous_batch(self) -> None:
+        self.receipt.return_value.update(conditionIds=[], completeConditionIds=[])
+        for previous in (None, self.root / "prior"):
+            with self.subTest(previous=previous):
+                run = Mock(side_effect=[WorkerHostLoadExhausted("busy", busy=True), None])
+                idle.run_when_idle(self.root, previous, run)
+                self.assertEqual([c.args[1] for c in run.call_args_list], [previous, previous])
+
+    def test_partial_samples_are_resumed_even_before_the_first_condition_completes(self) -> None:
+        self.receipt.return_value.update(conditionIds=[], completeConditionIds=[],
+                                         partialConditionRef={"path": "partial", "sha256": "b" * 64})
+        run = Mock(side_effect=[WorkerHostLoadExhausted("busy", busy=True), None])
+        idle.run_when_idle(self.root, None, run)
+        self.assertEqual(run.call_args_list[-1].args[1], self.root / "1")
+
     def test_unclosed_or_accepted_receipts_are_not_retried(self) -> None:
         valid = self.receipt.return_value
         for key, value in (("status", "open"), ("formalAccepted", True), ("policyAccepted", True),

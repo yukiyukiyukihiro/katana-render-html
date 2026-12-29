@@ -50,7 +50,9 @@ def run_when_idle(repo: Path, resume: Path | None, run: Callable[[Path, Path | N
                         or receipt.get("formalAccepted") is not False
                         or receipt.get("policyAccepted") is not False):
                     raise
-                resume = destination
-                print(f"CPU busy. Resuming from {resume} when idle.", file=sys.stderr, flush=True)
+                # 完了も部分試行もない出力は保存されないため、従来の再開元を維持する。
+                if ids or "partialConditionRef" in receipt:
+                    resume = destination
+                print("CPU busy. Waiting for the next quiet period.", file=sys.stderr, flush=True)
             else:
                 return
