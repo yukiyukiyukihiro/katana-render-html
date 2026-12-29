@@ -8,8 +8,8 @@ from pathlib import Path
 
 PRODUCER = "scripts/release/produce_html_performance_evidence.py"
 HTML_OWNER_CPU_PRODUCER_SHA256 = "713f145b4780532f2f1124ac1a44d697aa9e46db209cba5fb8858fe6ee314efd"
-# 採取と検証の158ファイルを、履歴と同じ相対パス・SHA・バイト数で照合する。
-_REVIEWED_PROGRAM = "0be818f2b1bae54ce3f5ce3ff74ab171c1c584fd0722b5d3c1236b635a4221ed"
+# 採取と検証の159ファイルを、履歴と同じ相対パス・SHA・バイト数で照合する。
+_REVIEWED_PROGRAM = "03ef6fc39bcdade5f1d22fea4bdd656101c96de8604164bcb13e651b0de67a2c"
 _ENTRIES = frozenset({
     PRODUCER,
     "scripts/release/verify_html_performance_evidence.py",

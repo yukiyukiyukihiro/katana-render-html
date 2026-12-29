@@ -55,10 +55,19 @@ def main() -> None:
         action="store_true",
         help="produce a catalog-bound diagnostic bundle while retaining acceptance=false",
     )
+    parser.add_argument("--when-idle", action="store_true",
+                        help="wait for a quiet local Mac and resume CPU-interrupted catalog batches")
     args = parser.parse_args()
     comparison = not (args.candidate_build_only or args.diagnostic_only or args.same_binary_control is not None)
     managed = args.managed_retention or (comparison and args.output is None
                                          and os.environ.get("GITHUB_ACTIONS") != "true")
+    if args.when_idle and (
+        not managed or not comparison or not args.fixed_reference or args.interaction_report is None
+        or args.retention_baseline is not None or args.max_conditions is not None
+        or args.condition_id is not None or args.fixed_epoch_origin is not None
+        or args.reference_parent_wrapper is not None or args.reference_parent_wrapper_sha256 is not None
+    ):
+        parser.error("--when-idle requires local full-catalog fixed reference measurement")
     if managed and (not comparison or args.output is not None):
         parser.error("managed retention requires a catalog comparison without --output")
     if args.retention_baseline is not None and not managed:
@@ -110,6 +119,14 @@ def main() -> None:
             str(repo), args.interaction_report, directory=directory, catalog_root=catalog_root,
         )
         return directory / "binding.json", checksum, catalog_plan
+    if args.when_idle:
+        from html_production_idle import run_when_idle
+
+        def run(destination: Path, previous: Path | None) -> None:
+            produce(repo, destination, *arguments(destination), fixed_reference=True, resume_batch=previous)
+
+        run_when_idle(repo, args.resume_batch.resolve() if args.resume_batch is not None else None, run)
+        return
     output = (retained_runs.managed_output(repo, baseline=args.retention_baseline)
               if managed else nullcontext(unmanaged_output))
     batch_options: BatchOptions = {}

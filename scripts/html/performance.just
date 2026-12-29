@@ -49,7 +49,7 @@ html-performance-catalog-captures-owned output_root prior_observation='' prior_f
       test -s "$run_root/captures/catalog-stage90-captures.json"
 
 # stage90 manifestから84条件をproducerへ渡す。引数と閾値は固定元を維持する。
-html-performance-evidence-produce catalog_manifest max_conditions='' condition_id='' resume_batch='' capture_launch_env='' reference_mode='fixed':
+html-performance-evidence-produce catalog_manifest max_conditions='' condition_id='' resume_batch='' capture_launch_env='' reference_mode='fixed' scheduling='direct':
     @set -euo pipefail; \
       manifest={{quote(catalog_manifest)}}; \
       if [[ ! -f "$manifest" || -L "$manifest" ]]; then echo "catalog stage90 capture manifest is missing or not a regular file: $manifest" >&2; exit 2; fi; \
@@ -62,6 +62,8 @@ html-performance-evidence-produce catalog_manifest max_conditions='' condition_i
         capacity_args=(--interaction-report "$report_path"); \
       fi; \
       batch_args=(); \
+      if [[ {{quote(scheduling)}} == when-idle ]]; then batch_args+=(--when-idle); \
+      elif [[ {{quote(scheduling)}} != direct ]]; then echo 'invalid scheduling mode' >&2; exit 2; fi; \
       max_conditions={{quote(max_conditions)}}; \
       condition_id={{quote(condition_id)}}; \
       resume_batch={{quote(resume_batch)}}; \
@@ -74,3 +76,7 @@ html-performance-evidence-produce catalog_manifest max_conditions='' condition_i
       if [[ -n "$resume_batch" ]]; then batch_args+=(--resume-batch "$resume_batch"); fi; \
       if [[ -n "$capture_launch_env" ]]; then batch_args+=(--capture-launch-environment "$capture_launch_env"); fi; \
       {{HTML_PERFORMANCE_SCIPY_ENV}} python3 scripts/release/run_html_performance.py --bootstrap {{HTML_PERFORMANCE_REPLAY_ARGS}}produce --repo "{{REPO_ROOT}}" "${capacity_args[@]}" --catalog-plan "$manifest" ${batch_args[@]+"${batch_args[@]}"}
+
+# 手元のMacで他の作業を優先し、CPU負荷で中断した場合は同じ計測を自動再開する。
+html-performance-when-idle catalog_manifest resume_batch='':
+    just html-performance-evidence-produce {{quote(catalog_manifest)}} '' '' {{quote(resume_batch)}} '' fixed when-idle

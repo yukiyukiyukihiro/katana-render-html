@@ -105,3 +105,31 @@ class ObservationWindowsTests(unittest.TestCase):
         live = {t.ident for t in threading.enumerate()}
         self.assertEqual(len(self.probes), 2)
         self.assertFalse(live.intersection(p.thread_id for p in self.probes))
+
+    def test_pair_transition_uses_new_counter_and_final_pair_has_no_prefetch(self) -> None:
+        self.require_overlap = True
+        with observation_windows(True, pairs=5) as windows:
+            assert windows is not None
+            windows.select_pair(3)
+            first = windows.begin(4, 1, None)
+            windows.finish(first, 4, prefetch=True)
+            windows.select_pair(4)
+            second = windows.begin(0, 1, None)
+            self.assertIs(second, self.probes[1])
+            self.assertNotEqual(first.thread_id, second.thread_id)
+            windows.finish(second, 0, prefetch=False)
+            last = windows.begin(4, 1, None)
+            windows.finish(last, 4, prefetch=True)
+        self.assertEqual(self.probes, self.finished)
+
+    def test_skipped_pair_does_not_consume_another_pairs_observation(self) -> None:
+        with observation_windows(True, pairs=5) as windows:
+            assert windows is not None
+            first = windows.begin(4, 1, None)
+            with self.assertRaisesRegex(RuntimeError, "pair transition"):
+                windows.select_pair(1)
+            windows.finish(first, 4, prefetch=True)
+            windows.select_pair(2)
+            next_probe = windows.begin(0, 1, None)
+            self.assertIs(next_probe, self.probes[2])
+            windows.finish(next_probe, 0, prefetch=False)

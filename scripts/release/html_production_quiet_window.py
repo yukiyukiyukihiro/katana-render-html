@@ -22,7 +22,7 @@ def await_quiet(batch_deadline: float | None = None, *, attempt: int = 1,
         probe = host_load.start() if observe is None else observe()
         _require_batch_budget(batch_deadline)
         if probe.started_at >= quiet_deadline:
-            raise WorkerHostLoadExhausted("quiet load0.25 was not reached")
+            raise WorkerHostLoadExhausted("quiet load0.25 was not reached", busy=True)
         if probe.before <= MAX_WORKER_LOAD:
             # 追加観測は再試行ごとに一度。直近のCPUカウンタから計測を開始する。
             if (confirm and probe.before > _RETRY_CONFIRM_ABOVE
@@ -33,5 +33,5 @@ def await_quiet(batch_deadline: float | None = None, *, attempt: int = 1,
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             _require_batch_budget(batch_deadline)
-            raise WorkerHostLoadExhausted("quiet load0.25 was not reached")
+            raise WorkerHostLoadExhausted("quiet load0.25 was not reached", busy=True)
         time.sleep(min(5.0, remaining))
