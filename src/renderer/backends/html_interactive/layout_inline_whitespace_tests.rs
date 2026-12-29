@@ -103,4 +103,3 @@ mod han_tests;
 #[path = "layout_inline_whitespace_parsed_probe_tests.rs"]
 mod parsed_probe;
 use parsed_probe::{probe_parts, render_probe};
-use parsed_probe::{svg_attribute, svg_text_element};

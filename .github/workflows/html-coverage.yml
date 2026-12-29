@@ -64,7 +64,7 @@ jobs:
       - name: Install native coverage tools
         uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
-          tool: just,cargo-nextest@0.9.154,cargo-llvm-cov@0.9.4
+          tool: just,cargo-nextest@0.9.148,cargo-llvm-cov@0.9.4
       - name: Check Rust source with KAL
         run: |
           just install-ast-lint

@@ -55,7 +55,7 @@ fn linux_measured_text_width_uses_the_shaped_measurement() -> Result<(), String>
         style.letter_spacing,
         style.font_feature_settings.as_deref(),
     )
-    .map_err(status_measurement_error)?;
+    .map_err(measurement_status::status_measurement_error)?;
     assert!(direct.1);
     assert_eq!(
         measured_text_width("Linux text measurement", &style),
