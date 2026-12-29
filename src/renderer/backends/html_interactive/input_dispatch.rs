@@ -6,14 +6,25 @@ use super::super::types::{HitTarget, HitTargetKind};
 use super::super::{HtmlBrowserError, HtmlInteractiveSession};
 
 impl HtmlInteractiveSession {
+    #[cfg(test)]
     pub(in crate::renderer::backends) fn dispatch_input(
         &mut self,
         input: HtmlBrowserInput,
     ) -> Result<(), HtmlBrowserError> {
+        if self.dispatch_needs_refresh(input)? {
+            self.render_frame()?;
+        }
+        Ok(())
+    }
+
+    pub(in crate::renderer::backends) fn dispatch_needs_refresh(
+        &mut self,
+        input: HtmlBrowserInput,
+    ) -> Result<bool, HtmlBrowserError> {
         input.validate()?;
         match input {
             HtmlBrowserInput::Focus { focused } => self.update_focus(focused)?,
-            HtmlBrowserInput::PointerMove { x, y } => self.update_hover(x, y)?,
+            HtmlBrowserInput::PointerMove { x, y } => return self.update_hover(x, y),
             HtmlBrowserInput::KeyDown { key } => self.dispatch_key_down(key)?,
             HtmlBrowserInput::KeyUp { key } => self.dispatch_key_up(key)?,
             HtmlBrowserInput::PointerDown { x, y, button } => {
@@ -24,20 +35,20 @@ impl HtmlInteractiveSession {
             HtmlBrowserInput::Scroll { delta_x, delta_y } => self.scroll(delta_x, delta_y)?,
             HtmlBrowserInput::Text { text } => self.append_text(&text)?,
         }
-        Ok(())
+        Ok(false)
     }
 
-    fn update_hover(&mut self, x: f32, y: f32) -> Result<(), HtmlBrowserError> {
+    fn update_hover(&mut self, x: f32, y: f32) -> Result<bool, HtmlBrowserError> {
         let hovered_node = self.element_at(x, y).map(|element| element.node_id);
         let hovered_nodes = hovered_node.map_or_else(
             || Ok(std::collections::HashSet::new()),
             |node_id| self.runtime.node_path(node_id).map_err(runtime_failure),
         )?;
         if hovered_nodes == self.hovered_nodes {
-            return Ok(());
+            return Ok(false);
         }
         self.hovered_nodes = hovered_nodes;
-        self.render_frame()
+        Ok(true)
     }
 
     fn press_target(&mut self, x: f32, y: f32, button: u8) {

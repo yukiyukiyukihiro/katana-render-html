@@ -74,7 +74,10 @@ impl HtmlBrowserSession {
             .interactive
             .as_mut()
             .ok_or(HtmlBrowserError::RuntimeNotStarted)?;
-        interactive.dispatch_input(input)?;
+        /* WHY: ホバーで変化したスタイルは再計算し、同一の描画結果には公開済みの画素を使う。 */
+        if interactive.dispatch_needs_refresh(input)? {
+            return self.refresh_frame();
+        }
         self.sync_interactive_state()
     }
 

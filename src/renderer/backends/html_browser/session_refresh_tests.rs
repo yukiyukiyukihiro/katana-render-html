@@ -132,7 +132,7 @@ fn refresh_repopulates_an_absent_public_frame() -> Result<(), String> {
 }
 
 fn start_session() -> Result<HtmlBrowserSession, String> {
-    let source = HtmlBrowserSource::new(
+    start_document(
         r##"<a href="linked.html" style="display:block;width:80px;height:40px;background:#246"></a>
         <svg xmlns="http://www.w3.org/2000/svg" width="120" height="40">
           <defs><clipPath id="partial" clipPathUnits="objectBoundingBox">
@@ -143,10 +143,47 @@ fn start_session() -> Result<HtmlBrowserSession, String> {
             <rect width="20" height="20" fill="#e0e0e0" style="mix-blend-mode:multiply"/>
           </svg>
         </svg>"##,
-        "https://example.test/docs/index.html",
     )
-    .map_err(|error| error.to_string())?;
+}
+
+fn start_document(html: &str) -> Result<HtmlBrowserSession, String> {
+    let source = HtmlBrowserSource::new(html, "https://example.test/docs/index.html")
+        .map_err(|error| error.to_string())?;
     let viewport = HtmlBrowserViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, 1.0)
         .map_err(|error| error.to_string())?;
     HtmlBrowserSession::new(source, viewport).map_err(|error| error.to_string())
+}
+
+fn move_pointer(session: &mut HtmlBrowserSession, x: f32) -> Result<(), String> {
+    session
+        .dispatch_input(HtmlBrowserInput::PointerMove { x, y: POINTER_Y })
+        .map_err(|error| error.to_string())
+}
+
+#[test]
+fn pointer_move_publishes_changed_hover_with_matching_metrics_once() -> Result<(), String> {
+    let mut session = start_document(
+        r#"<style>body{margin:0} div{width:80px;height:60px;background:red}
+        div:hover{background:blue}</style><div></div>"#,
+    )?;
+    let initial = session.take_frame_update().ok_or("initial frame missing")?;
+    let generation = initial.generation;
+    let pixels = initial.pixels.clone();
+
+    move_pointer(&mut session, POINTER_X)?;
+    let (frame, metrics) = session
+        .take_frame_update_with_metrics()
+        .ok_or("hover frame missing")?;
+    assert_eq!(frame.generation, generation + 1);
+    assert_eq!(metrics.generation, frame.generation);
+    assert_ne!(frame.pixels, pixels);
+    move_pointer(&mut session, POINTER_X)?;
+    assert!(session.take_frame_update().is_none());
+
+    move_pointer(&mut session, VIEWPORT_WIDTH as f32)?;
+    let (frame, _) = session
+        .take_frame_update_with_metrics()
+        .ok_or("unhover frame missing")?;
+    assert_eq!(frame.pixels, pixels);
+    Ok(())
 }
